@@ -1403,7 +1403,6 @@ const PortalDash = (() => {
               ${!canEdit ? `<button type="button" class="portal-detail-icon" id="closeDetailBtn" title="إغلاق" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></button>` : ""}
             </div>
           </div>
-          ${isStaffInboxCase(c) ? `<div class="portal-detail-cta">${assignSectionBtn(c.id)}</div>` : ""}
           ${caseFactRows(c, inlineMode)}
           <h3 class="portal-detail-subtitle">الوضع الحالي</h3>
           ${latestHtml}

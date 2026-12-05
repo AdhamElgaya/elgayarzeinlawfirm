@@ -2329,6 +2329,7 @@ a.portal-quick-btn {
 
 #casePageBody.portal-panel {
   padding: 1.5rem 1.65rem 1.75rem;
+  border-radius: 0.65rem;
 }
 
 .portal-case-layout {
@@ -2400,6 +2401,7 @@ html[data-theme="light"] .portal-case-sheet select.portal-case-inline {
   min-height: 16rem;
   font-size: 1rem;
   line-height: 1.65;
+  border-radius: 0.65rem;
 }
 
 .portal-case-sheet .portal-detail-row {
@@ -5246,6 +5248,7 @@ html[data-theme="light"] .portal-calendar-dow {
 .portal-page .portal-mode-toggle,
 .portal-page .portal-mode-toggle-btn,
 .portal-page .portal-icon-btn,
+.portal-page .portal-detail-icon,
 .portal-page .portal-quick-btn,
 .portal-page .portal-attachment-view-btn,
 .portal-page .portal-attachment-edit-btn,
