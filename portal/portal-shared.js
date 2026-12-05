@@ -1157,7 +1157,7 @@ const PortalDash = (() => {
         }
         ${
           canDelete
-            ? `<button type="button" class="portal-btn-danger portal-attachment-remove" data-saved="1">حذف</button>`
+            ? `<button type="button" class="portal-attachment-delete-btn portal-attachment-remove" data-saved="1" title="حذف" aria-label="حذف"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M8 7l1 13h6l1-13" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
             : ""
         }
       </div>
@@ -1171,13 +1171,13 @@ const PortalDash = (() => {
       data-index="${index}">
       <input type="text" class="portal-attachment-label" placeholder="اسم المرفق" value="${Portal.escapeHtml(item.label || "")}" />
       <div class="portal-attachment-file-wrap">
-        <label class="portal-attachment-file-field">
-          <span class="portal-attachment-file-btn">اختيار ملف</span>
+        <label class="portal-attachment-file-field" title="اختيار ملف" aria-label="اختيار ملف">
+          <span class="portal-attachment-file-btn portal-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 12.5 14.5 6a3 3 0 0 1 4.2 4.2l-7.8 7.8a4.2 4.2 0 0 1-6-6L12.2 5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
           <input type="file" class="portal-attachment-file-input" accept="${Portal.UPLOAD_ACCEPT || ".pdf,.png,.jpg,.jpeg,.gif,.webp,.doc,.docx,.xls,.xlsx,.txt"}" />
         </label>
         <span class="portal-attachment-file-name">${displayName ? Portal.escapeHtml(displayName) : "لم يُرفَع ملف بعد"}</span>
       </div>
-      <button type="button" class="portal-btn-ghost portal-btn-ghost--sm portal-attachment-remove">إزالة</button>
+      <button type="button" class="portal-detail-icon portal-attachment-remove" title="إزالة" aria-label="إزالة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></button>
     </div>`;
   }
 
@@ -1223,9 +1223,9 @@ const PortalDash = (() => {
           <div class="portal-detail-head">
             <h2>${Portal.escapeHtml(c.case_number || c.title)}</h2>
             <div class="portal-detail-head-actions">
-              ${canEditCaseInfo ? editBtn("edit-case", c.id) : ""}
-              ${canArchiveCase ? archiveBtn("archive-case", c.id) : ""}
-              ${!canEdit ? `<button type="button" class="portal-btn-ghost portal-btn-ghost--sm" id="closeDetailBtn">إغلاق</button>` : ""}
+              ${canEditCaseInfo ? `<button type="button" class="portal-detail-icon" data-action="edit-case" data-id="${Portal.escapeHtml(c.id)}" title="تعديل" aria-label="تعديل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z" stroke-linejoin="round"/><path d="M13.5 6.5l3 3" stroke-linecap="round"/></svg></button>` : ""}
+              ${canArchiveCase ? `<button type="button" class="portal-detail-icon" data-action="archive-case" data-id="${Portal.escapeHtml(c.id)}" title="أرشفة" aria-label="أرشفة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8z" stroke-linejoin="round"/><path d="M3 4h18v4H3zM10 12h4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : ""}
+              ${!canEdit ? `<button type="button" class="portal-detail-icon" id="closeDetailBtn" title="إغلاق" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></button>` : ""}
             </div>
           </div>
           ${isStaffInboxCase(c) ? `<div class="portal-detail-cta">${assignSectionBtn(c.id)}</div>` : ""}
@@ -1254,9 +1254,9 @@ const PortalDash = (() => {
             canEdit
               ? `<div class="portal-detail-actions portal-detail-actions--case">
                   <div class="portal-detail-actions__end">
-                    ${canManageLibrary ? `<button type="button" class="portal-btn-ghost portal-btn-ghost--sm" id="addAttachmentBtn">إضافة مرفق</button>` : ""}
-                    <button type="button" class="portal-btn-ghost portal-btn-ghost--sm" id="closeDetailBtn">إغلاق</button>
-                    <button type="button" class="btn" id="saveCaseBtn">حفظ</button>
+                    ${canManageLibrary ? `<button type="button" class="portal-detail-icon" id="addAttachmentBtn" title="إضافة مرفق" aria-label="إضافة مرفق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg></button>` : ""}
+                    <button type="button" class="portal-detail-icon" id="closeDetailBtn" title="إغلاق" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></button>
+                    <button type="button" class="btn portal-detail-icon" id="saveCaseBtn" title="حفظ" aria-label="حفظ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                   </div>
                 </div>`
               : attachments.length
@@ -1669,7 +1669,8 @@ const PortalDash = (() => {
 
     if (saveBtn) {
       saveBtn.disabled = true;
-      saveBtn.textContent = "جاري الحفظ...";
+      saveBtn.setAttribute("aria-busy", "true");
+      saveBtn.setAttribute("aria-label", "جاري الحفظ");
     }
 
     try {
@@ -1694,7 +1695,8 @@ const PortalDash = (() => {
     } finally {
       if (saveBtn) {
         saveBtn.disabled = false;
-        saveBtn.textContent = "حفظ";
+        saveBtn.removeAttribute("aria-busy");
+        saveBtn.setAttribute("aria-label", "حفظ");
       }
     }
   }

@@ -1672,23 +1672,11 @@ html.portal-dialog-open {
   }
 
   .portal-detail-actions--case .portal-detail-actions__end {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.45rem;
-    margin-inline-start: 0;
-  }
-
-  .portal-detail-actions--case #addAttachmentBtn {
-    grid-column: 1 / -1;
-  }
-
-  .portal-detail-actions--case #closeDetailBtn,
-  .portal-detail-actions--case #saveCaseBtn {
-    width: 100%;
-    padding: 0.48rem 0.7rem;
-    font-size: 0.8rem;
-    font-weight: 600;
+    width: auto;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    margin-inline-start: auto;
   }
 
   .portal-detail-actions--status {
@@ -2630,6 +2618,55 @@ html.portal-dialog-open {
 .portal-detail-actions--case {
   justify-content: flex-end;
   align-items: center;
+}
+
+.portal-page .portal-detail-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0;
+  flex: 0 0 2.75rem;
+  border: 1px solid rgba(200, 146, 46, 0.35);
+  background: rgba(200, 146, 46, 0.08);
+  color: var(--gold-soft);
+  cursor: pointer;
+  line-height: 0;
+  box-shadow: none;
+}
+
+.portal-page .portal-detail-icon svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.portal-page .portal-detail-icon:hover,
+.portal-page .portal-detail-icon:focus-visible {
+  background: rgba(200, 146, 46, 0.16);
+  border-color: rgba(200, 146, 46, 0.55);
+  color: #fff4df;
+  transform: none;
+  box-shadow: none;
+}
+
+.portal-page .btn.portal-detail-icon {
+  background: linear-gradient(135deg, #a6862c, var(--gold));
+  border-color: var(--gold);
+  color: #111;
+}
+
+.portal-page .btn.portal-detail-icon:hover,
+.portal-page .btn.portal-detail-icon:focus-visible {
+  transform: none;
+  box-shadow: none;
+  filter: brightness(1.05);
+}
+
+.portal-page .portal-detail-icon:disabled {
+  opacity: 0.55;
+  cursor: progress;
 }
 
 .portal-detail-actions__end {
@@ -5177,6 +5214,13 @@ html[data-theme="light"] .portal-page .portal-calendar-cell.is-selected .portal-
 
 html[data-theme="light"] .portal-detail-wrap .portal-detail-row {
   border-bottom-color: rgba(80, 55, 20, 0.12);
+}
+
+html[data-theme="light"] .portal-page .portal-detail-icon:hover,
+html[data-theme="light"] .portal-page .portal-detail-icon:focus-visible {
+  background: rgba(110, 78, 22, 0.1);
+  border-color: rgba(110, 78, 22, 0.45);
+  color: #6e4e16;
 }
 
 html[data-theme="light"] .portal-dialog-form,
