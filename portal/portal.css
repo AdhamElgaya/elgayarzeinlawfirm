@@ -2512,14 +2512,9 @@ html[data-theme="light"] .portal-case-sheet select.portal-case-inline {
   flex-shrink: 0;
 }
 
-.portal-detail-head--client .portal-detail-head-actions > button {
-  box-sizing: border-box;
-  min-height: 2.75rem;
-  min-width: 6.25rem;
-  padding: 0.45rem 0.85rem;
-  font-size: 0.94rem;
-  font-weight: 600;
-  line-height: 1.5;
+.portal-detail-head--client .portal-detail-head-actions {
+  flex-wrap: nowrap;
+  gap: 0.35rem;
 }
 
 .portal-detail-cta {
@@ -2796,6 +2791,19 @@ html[data-theme="light"] .portal-case-sheet select.portal-case-inline {
 .portal-page .portal-detail-icon:disabled {
   opacity: 0.55;
   cursor: progress;
+}
+
+.portal-detail-head--client .portal-detail-icon--danger {
+  border-color: var(--portal-red-line);
+  background: var(--portal-red-fill);
+  color: var(--portal-red-ink);
+}
+
+.portal-detail-head--client .portal-detail-icon--danger:hover,
+.portal-detail-head--client .portal-detail-icon--danger:focus-visible {
+  background: var(--portal-red-fill-strong);
+  border-color: var(--portal-red-line-strong);
+  color: var(--portal-red-ink-hover);
 }
 
 .portal-detail-actions__end {
@@ -5377,6 +5385,13 @@ html[data-theme="light"] .portal-page .portal-detail-icon:focus-visible {
   background: rgba(110, 78, 22, 0.1);
   border-color: rgba(110, 78, 22, 0.45);
   color: #6e4e16;
+}
+
+html[data-theme="light"] .portal-detail-head--client .portal-detail-icon--danger:hover,
+html[data-theme="light"] .portal-detail-head--client .portal-detail-icon--danger:focus-visible {
+  background: var(--portal-red-fill-strong);
+  border-color: var(--portal-red-line-strong);
+  color: var(--portal-red-ink-hover);
 }
 
 html[data-theme="light"] .portal-dialog-form,

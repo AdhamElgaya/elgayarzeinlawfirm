@@ -974,9 +974,9 @@ const PortalDash = (() => {
               <p class="portal-detail-name">${Portal.escapeHtml(client.name)}</p>
             </div>
             <div class="portal-detail-head-actions">
-              ${isAdminOnly ? editBtn("edit-client", client.id) : ""}
-              ${isAdminOnly ? deleteBtn("delete-client", client.id) : ""}
-              <button type="button" class="portal-btn-ghost portal-btn-ghost--sm" id="closeDetailBtn">إغلاق</button>
+              ${isAdminOnly ? `<button type="button" class="portal-detail-icon" data-action="edit-client" data-id="${Portal.escapeHtml(client.id)}" title="تعديل" aria-label="تعديل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z" stroke-linejoin="round"/><path d="M13.5 6.5l3 3" stroke-linecap="round"/></svg></button>` : ""}
+              ${isAdminOnly ? `<button type="button" class="portal-detail-icon portal-detail-icon--danger" data-action="delete-client" data-id="${Portal.escapeHtml(client.id)}" title="حذف" aria-label="حذف"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M8 7l1 13h6l1-13" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : ""}
+              <button type="button" class="portal-detail-icon" id="closeDetailBtn" title="إغلاق" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></button>
             </div>
           </div>
           ${detailRow("الهاتف", client.phone ? Portal.escapeHtml(client.phone) : "—")}
