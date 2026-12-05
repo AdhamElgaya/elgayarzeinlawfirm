@@ -906,7 +906,8 @@ const PortalDash = (() => {
     if (alert) detail.insertBefore(layout, alert);
     else detail.append(layout);
     detail.querySelectorAll("#closeDetailBtn").forEach((btn) => btn.remove());
-    const title = head?.querySelector("h2")?.textContent?.trim();
+    const titleInput = head?.querySelector("#caseNumberInput");
+    const title = (titleInput?.value || head?.querySelector("h2")?.textContent || "").trim();
     if (title) document.title = `مكتب الجيار و زين | ${title}`;
   }
 
@@ -1241,6 +1242,117 @@ const PortalDash = (() => {
     el.textContent = String(list.querySelectorAll(".portal-attachment-row").length);
   }
 
+  function caseEditRow(label, control, field) {
+    const attr = field ? ` data-case-field="${field}"` : "";
+    return `<div class="portal-detail-row"${attr}><span>${label}</span><strong>${control}</strong></div>`;
+  }
+
+  function caseClientSelectHtml(c) {
+    const selectedId = c.client?.id || "";
+    const rows = [...clients];
+    if (selectedId && !rows.some((item) => item.id === selectedId)) {
+      rows.unshift({ id: selectedId, name: c.client?.name || "الموكل" });
+    }
+    const options = rows.length
+      ? rows
+          .map(
+            (item) =>
+              `<option value="${Portal.escapeHtml(item.id)}"${item.id === selectedId ? " selected" : ""}>${Portal.escapeHtml(item.name)}</option>`
+          )
+          .join("")
+      : `<option value="${Portal.escapeHtml(selectedId)}">${Portal.escapeHtml(c.client?.name || "—")}</option>`;
+    return `<select id="caseClientInput" class="portal-case-inline" aria-label="اسم الموكل">${options}</select>`;
+  }
+
+  function caseSectionSelectHtml(c) {
+    const selectedId = c.section_id || "";
+    const options =
+      `<option value=""${!selectedId ? " selected" : ""}>صندوق الوارد</option>` +
+      knownSections()
+        .map((section) => {
+          const selected = selectedId === section.id ? " selected" : "";
+          return `<option value="${Portal.escapeHtml(section.id)}"${selected}>${Portal.escapeHtml(section.name)}</option>`;
+        })
+        .join("");
+    return `<select id="caseSectionInput" class="portal-case-inline" aria-label="القسم">${options}</select>`;
+  }
+
+  function caseStatusSelectHtml(c) {
+    const finished = c.status === "finished";
+    return `<select id="caseStatusInput" class="portal-case-inline" aria-label="الحالة"><option value="active"${finished ? "" : " selected"}>متداوله</option><option value="finished"${finished ? " selected" : ""}>موقوفه</option></select>`;
+  }
+
+  function caseAssigneeSelectHtml(c) {
+    const selectedId = c.assigned_to || "";
+    let options = assignees
+      .map((user) => {
+        const selected = user.id === selectedId ? " selected" : "";
+        return `<option value="${Portal.escapeHtml(user.id)}"${selected}>${Portal.escapeHtml(user.name)}</option>`;
+      })
+      .join("");
+    if (selectedId && !assignees.some((user) => user.id === selectedId)) {
+      const name = c.lawyer?.name || assigneeNames[selectedId] || "المسؤول";
+      options += `<option value="${Portal.escapeHtml(selectedId)}" selected>${Portal.escapeHtml(name)}</option>`;
+    }
+    return `<select id="caseAssigneeInput" class="portal-case-inline" aria-label="المسؤول الحالي">${options}</select>`;
+  }
+
+  function caseSubsectionSelectHtml(c, rows) {
+    const selectedId = c.subsection_id || "";
+    const options = rows
+      .map(
+        (item) =>
+          `<option value="${Portal.escapeHtml(item.id)}"${item.id === selectedId ? " selected" : ""}>${Portal.escapeHtml(item.name)}</option>`
+      )
+      .join("");
+    return `<select id="caseSubsectionInput" class="portal-case-inline" aria-label="القسم الفرعي">${options}</select>`;
+  }
+
+  function caseLawyerHtml(c) {
+    if (!c.lawyer?.name) return "—";
+    return `${Portal.escapeHtml(c.lawyer.name)} (${Portal.escapeHtml(Portal.roleLabel(c.lawyer.role))})`;
+  }
+
+  function caseFactRows(c, inlineMode) {
+    const text = (label, value, field) => caseEditRow(label, value ? Portal.escapeHtml(value) : "—", field);
+    if (inlineMode === "admin") {
+      return [
+        caseEditRow("الموكل", caseClientSelectHtml(c)),
+        caseEditRow(
+          "الخصم",
+          `<input id="caseOpponentInput" class="portal-case-inline" type="text" value="${Portal.escapeHtml(c.opponent_name || "")}" aria-label="اسم الخصم" autocomplete="off" placeholder="اسم الخصم" />`
+        ),
+        caseEditRow("القسم", caseSectionSelectHtml(c)),
+        c.subsection_name ? text("القسم الفرعي", c.subsection_name, "subsection") : "",
+        caseEditRow("المسؤول الحالي", caseLawyerHtml(c), "lawyer"),
+        caseEditRow("الحالة", caseStatusSelectHtml(c)),
+      ].join("");
+    }
+    if (inlineMode === "manager") {
+      const subs = subsectionsForSection(c.section_id);
+      return [
+        text("الموكل", c.client?.name || ""),
+        text("الخصم", c.opponent_name || ""),
+        text("القسم", caseSectionLabel(c)),
+        subs.length
+          ? caseEditRow("القسم الفرعي", caseSubsectionSelectHtml(c, subs))
+          : c.subsection_name
+            ? text("القسم الفرعي", c.subsection_name, "subsection")
+            : "",
+        caseEditRow("المسؤول الحالي", caseAssigneeSelectHtml(c)),
+        caseEditRow("الحالة", caseStatusSelectHtml(c)),
+      ].join("");
+    }
+    return [
+      text("الموكل", c.client?.name || ""),
+      text("الخصم", c.opponent_name || ""),
+      text("القسم", caseSectionLabel(c)),
+      c.subsection_name ? text("القسم الفرعي", c.subsection_name, "subsection") : "",
+      caseEditRow("المسؤول الحالي", caseLawyerHtml(c), "lawyer"),
+      text("الحالة", Portal.statusLabel(c.status)),
+    ].join("");
+  }
+
   async function openCaseDetail(caseId) {
     const onPage = pageType === "case";
     const root = onPage ? document.getElementById("casePageBody") : detailDialogBody;
@@ -1267,23 +1379,32 @@ const PortalDash = (() => {
         : `<p class="portal-detail-empty">لا توجد مهام بعد لهذه القضية.</p>`;
       const attachments = c.attachments || [];
       const savedAttachments = attachments.filter(isSavedAttachment);
+      const inlineMode =
+        onPage && c.status !== "archived" ? (isAdminOnly ? "admin" : isSectionManager ? "manager" : "") : "";
+      if (inlineMode === "admin" && !clients.length) {
+        try {
+          const clientData = await Portal.request("/admin/clients");
+          clients = clientData.clients || [];
+        } catch {
+          clients = [];
+        }
+      }
+      const caseNumberField =
+        inlineMode === "admin"
+          ? `<input id="caseNumberInput" class="portal-case-inline portal-case-inline--title" type="text" value="${Portal.escapeHtml(c.case_number || "")}" aria-label="رقم القضية" autocomplete="off" placeholder="رقم القضية" />`
+          : Portal.escapeHtml(c.case_number || c.title);
       root.innerHTML = `
-          <div class="portal-detail" data-case-id="${c.id}" data-section-id="${Portal.escapeHtml(c.section_id || "")}">
+          <div class="portal-detail" data-case-id="${c.id}" data-section-id="${Portal.escapeHtml(c.section_id || "")}" data-opponent="${Portal.escapeHtml(c.opponent_name || "")}" data-case-number="${Portal.escapeHtml(c.case_number || "")}" data-client-id="${Portal.escapeHtml(c.client?.id || "")}" data-status="${Portal.escapeHtml(c.status || "")}" data-assigned-to="${Portal.escapeHtml(c.assigned_to || "")}" data-subsection-id="${Portal.escapeHtml(c.subsection_id || "")}">
           <div class="portal-detail-head">
-            <h2>${Portal.escapeHtml(c.case_number || c.title)}</h2>
+            <h2>${caseNumberField}</h2>
             <div class="portal-detail-head-actions">
-              ${canEditCaseInfo ? `<button type="button" class="portal-detail-icon" data-action="edit-case" data-id="${Portal.escapeHtml(c.id)}" title="تعديل" aria-label="تعديل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z" stroke-linejoin="round"/><path d="M13.5 6.5l3 3" stroke-linecap="round"/></svg></button>` : ""}
+              ${canEditCaseInfo && !inlineMode ? `<button type="button" class="portal-detail-icon" data-action="edit-case" data-id="${Portal.escapeHtml(c.id)}" title="تعديل" aria-label="تعديل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z" stroke-linejoin="round"/><path d="M13.5 6.5l3 3" stroke-linecap="round"/></svg></button>` : ""}
               ${canArchiveCase ? `<button type="button" class="portal-detail-icon" data-action="archive-case" data-id="${Portal.escapeHtml(c.id)}" title="أرشفة" aria-label="أرشفة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8z" stroke-linejoin="round"/><path d="M3 4h18v4H3zM10 12h4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : ""}
               ${!canEdit ? `<button type="button" class="portal-detail-icon" id="closeDetailBtn" title="إغلاق" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></button>` : ""}
             </div>
           </div>
           ${isStaffInboxCase(c) ? `<div class="portal-detail-cta">${assignSectionBtn(c.id)}</div>` : ""}
-          ${detailRow("الموكل", c.client?.name ? Portal.escapeHtml(c.client.name) : "—")}
-          ${detailRow("الخصم", c.opponent_name ? Portal.escapeHtml(c.opponent_name) : "—")}
-          ${detailRow("القسم", Portal.escapeHtml(caseSectionLabel(c)))}
-          ${c.subsection_name ? detailRow("القسم الفرعي", Portal.escapeHtml(c.subsection_name)) : ""}
-          ${detailRow("المسؤول الحالي", c.lawyer?.name ? `${Portal.escapeHtml(c.lawyer.name)} (${Portal.roleLabel(c.lawyer.role)})` : "—")}
-          ${detailRow("الحالة", Portal.statusLabel(c.status))}
+          ${caseFactRows(c, inlineMode)}
           <h3 class="portal-detail-subtitle">الوضع الحالي</h3>
           ${latestHtml}
           <h3 class="portal-detail-subtitle">مستجدات القضيه</h3>
@@ -1321,6 +1442,7 @@ const PortalDash = (() => {
         </div>`;
       if (onPage) arrangeCasePage(root);
       bindCaseNotesAutosave(root);
+      bindCaseInlineAutosave(root);
     } catch (error) {
       root.innerHTML = `<p class="portal-alert portal-alert--error">${Portal.escapeHtml(error.message)}</p>`;
     }
@@ -1714,6 +1836,7 @@ const PortalDash = (() => {
   }
 
   let caseNotesTimer = 0;
+  let caseInlineTimer = 0;
   let caseSaveTail = Promise.resolve();
   let editCaseSaveTimer = 0;
 
@@ -1733,6 +1856,82 @@ const PortalDash = (() => {
     });
   }
 
+  function bindCaseInlineAutosave(root) {
+    const caseId = root.querySelector("[data-case-id]")?.dataset.caseId;
+    const fields = root.querySelectorAll(".portal-case-inline");
+    if (!caseId || !fields.length) return;
+    fields.forEach((el) => {
+      const immediate = el.matches("select");
+      el.addEventListener(immediate ? "change" : "input", () => {
+        window.clearTimeout(caseInlineTimer);
+        if (immediate) queueCaseSave(caseId);
+        else caseInlineTimer = window.setTimeout(() => queueCaseSave(caseId), 700);
+      });
+    });
+  }
+
+  function caseInlineChanges(root) {
+    if (!root) return {};
+    const extra = {};
+    const opponent = root.querySelector("#caseOpponentInput");
+    const number = root.querySelector("#caseNumberInput");
+    if (opponent || number) {
+      const opponentName = String(opponent?.value || "").trim();
+      const caseNumber = String(number?.value || "").trim();
+      const changed = opponentName !== (root.dataset.opponent || "") || caseNumber !== (root.dataset.caseNumber || "");
+      if (changed && opponentName && caseNumber) {
+        extra.opponent_name = opponentName;
+        extra.case_number = caseNumber;
+      }
+    }
+    const client = root.querySelector("#caseClientInput");
+    if (client?.value && client.value !== (root.dataset.clientId || "")) extra.client_id = client.value;
+    const section = root.querySelector("#caseSectionInput");
+    if (section && section.value !== (root.dataset.sectionId || "")) extra.section_id = section.value;
+    const status = root.querySelector("#caseStatusInput");
+    if (status?.value && status.value !== (root.dataset.status || "")) extra.status = status.value;
+    const assignee = root.querySelector("#caseAssigneeInput");
+    if (assignee?.value && assignee.value !== (root.dataset.assignedTo || "")) extra.assigned_to = assignee.value;
+    const subsection = root.querySelector("#caseSubsectionInput");
+    if (subsection?.value && subsection.value !== (root.dataset.subsectionId || "")) extra.subsection_id = subsection.value;
+    return extra;
+  }
+
+  function rememberCaseInline(root, extra, saved) {
+    if (!root) return;
+    if (extra.opponent_name !== undefined) root.dataset.opponent = extra.opponent_name;
+    if (extra.case_number !== undefined) {
+      root.dataset.caseNumber = extra.case_number;
+      document.title = `مكتب الجيار و زين | ${extra.case_number}`;
+    }
+    if (extra.client_id !== undefined) root.dataset.clientId = extra.client_id;
+    if (extra.section_id !== undefined) root.dataset.sectionId = extra.section_id;
+    if (extra.status !== undefined) root.dataset.status = extra.status;
+    if (extra.assigned_to !== undefined) root.dataset.assignedTo = extra.assigned_to;
+    if (extra.subsection_id !== undefined) root.dataset.subsectionId = extra.subsection_id;
+    const assignee = root.querySelector("#caseAssigneeInput");
+    if (assignee && saved?.assigned_to && document.activeElement !== assignee) {
+      root.dataset.assignedTo = saved.assigned_to;
+      if ([...assignee.options].some((option) => option.value === saved.assigned_to)) {
+        assignee.value = saved.assigned_to;
+      }
+    }
+    const lawyer = root.querySelector("[data-case-field='lawyer'] strong");
+    if (lawyer && !assignee && saved) {
+      lawyer.textContent = saved.lawyer_name
+        ? `${saved.lawyer_name}${saved.lawyer_role ? ` (${Portal.roleLabel(saved.lawyer_role)})` : ""}`
+        : "—";
+    }
+    const sub = root.querySelector("[data-case-field='subsection']");
+    if (sub && !root.querySelector("#caseSubsectionInput") && saved) {
+      const strong = sub.querySelector("strong");
+      if (saved.subsection_name && strong) strong.textContent = saved.subsection_name;
+      else if (!saved.subsection_name) sub.remove();
+    }
+    const cta = root.querySelector(".portal-detail-cta");
+    if (cta) cta.hidden = Boolean(root.dataset.sectionId);
+  }
+
   async function saveCaseDetail(caseId, options = {}) {
     const { quiet = false } = options;
     const alertEl = document.getElementById("caseDetailAlert");
@@ -1747,11 +1946,14 @@ const PortalDash = (() => {
     }
 
     try {
+      const detailRoot = document.querySelector(`[data-case-id="${CSS.escape(caseId)}"]`);
+      const inline = caseInlineChanges(detailRoot);
       const attachments = await collectCaseAttachments(caseId);
       const result = await Portal.request(`/dashboard/cases/${caseId}`, {
         method: "PATCH",
-        body: JSON.stringify({ notes, attachments }),
+        body: JSON.stringify({ notes, attachments, ...inline }),
       });
+      rememberCaseInline(detailRoot, inline, result.case);
       renderCaseAttachments(result.case?.attachments || [], isAdminUser);
       dashboardData = await Portal.request("/dashboard/summary");
       if (pageType === "archived") {
