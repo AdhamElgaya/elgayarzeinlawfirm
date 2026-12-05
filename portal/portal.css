@@ -2499,6 +2499,16 @@ html[data-theme="light"] .portal-case-sheet select.portal-case-inline {
   flex-shrink: 0;
 }
 
+.portal-detail-head--client .portal-detail-head-actions > button {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  min-width: 6.25rem;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
 .portal-detail-cta {
   display: flex;
   margin: 0 0 1rem;
