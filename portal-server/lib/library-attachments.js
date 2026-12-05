@@ -226,8 +226,10 @@ export async function canRenameLibraryAttachment(user, row) {
 
 export function sectionIdsForCreate(user, requested, managedSectionId) {
   if (isOfficeStaff(user)) {
-    const ids = parseSectionIds(requested);
-    return ids.length ? ids : VALID_SECTION_IDS.slice();
+    if (requested === undefined || requested === null || requested === "") {
+      return VALID_SECTION_IDS.slice();
+    }
+    return parseSectionIds(requested);
   }
   if (isSectionManager(user) && managedSectionId) return [managedSectionId];
   return [];

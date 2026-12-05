@@ -254,7 +254,7 @@ router.post("/presign", requireLibraryEditor, async (req, res) => {
 
   const managed = isSectionManager(req.user) ? await getManagedSection(req.user.id) : null;
   const sectionIds = sectionIdsForCreate(req.user, req.body?.section_ids, managed?.id);
-  if (!sectionIds.length) {
+  if (!sectionIds.length && !isOfficeStaff(req.user)) {
     return res.status(400).json({ error: "اختر قسماً واحداً على الأقل." });
   }
 
@@ -310,7 +310,7 @@ router.post("/finalize", requireLibraryEditor, async (req, res) => {
 
   const managed = isSectionManager(req.user) ? await getManagedSection(req.user.id) : null;
   const sectionIds = sectionIdsForCreate(req.user, req.body?.section_ids, managed?.id);
-  if (!sectionIds.length) {
+  if (!sectionIds.length && !isOfficeStaff(req.user)) {
     return res.status(400).json({ error: "اختر قسماً واحداً على الأقل." });
   }
 
@@ -393,7 +393,7 @@ router.post(
 
     const managed = isSectionManager(req.user) ? await getManagedSection(req.user.id) : null;
     const sectionIds = sectionIdsForCreate(req.user, req.body?.section_ids, managed?.id);
-    if (!sectionIds.length) {
+    if (!sectionIds.length && !isOfficeStaff(req.user)) {
       await cleanup();
       return res.status(400).json({ error: "اختر قسماً واحداً على الأقل." });
     }

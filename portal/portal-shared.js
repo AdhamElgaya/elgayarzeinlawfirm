@@ -755,7 +755,6 @@ const PortalDash = (() => {
     if (isAdminUser) {
       fillSectionSelectOptions(caseSectionSelect);
       fillSectionSelectOptions(document.getElementById("editCaseSectionSelect"));
-      fillLibrarySectionAccess();
       fillTaskAssigneeSelect(taskAssigneeSelect);
       fillTaskAssigneeFilter();
     }
@@ -2216,16 +2215,18 @@ const PortalDash = (() => {
     return row?.name || id || "";
   }
 
-  function fillLibrarySectionAccess() {
-    const field = document.getElementById("librarySectionAccess");
-    if (!field) return;
-    field.hidden = true;
-    field.innerHTML = knownSections()
-      .map(
-        (section) =>
-          `<label class="portal-check"><input type="checkbox" name="section_ids" value="${Portal.escapeHtml(section.id)}" /> <span>${Portal.escapeHtml(section.name)}</span></label>`
-      )
-      .join("");
+  function uploadSectionIds() {
+    const targetId = libraryPickerTarget?.id || "";
+    let sectionId = "";
+    if (targetId === "caseAttachmentsList") {
+      const select = document.getElementById("caseSectionInput");
+      sectionId = select ? String(select.value || "") : libraryPickerTarget?.dataset.sectionId || "";
+    } else if (targetId === "addCaseAttachmentsList") {
+      sectionId = String(caseSectionSelect?.value || libraryPickerTarget?.dataset.sectionId || "");
+    } else {
+      sectionId = libraryPickerTarget?.dataset.sectionId || "";
+    }
+    return sectionId ? [sectionId] : [];
   }
 
   function libraryPickerDialog() {
@@ -2345,7 +2346,6 @@ const PortalDash = (() => {
     dialog.dataset.bound = "1";
 
     const uploadForm = document.getElementById("libraryUploadForm");
-    fillLibrarySectionAccess();
 
     const fileInput = document.getElementById("libraryUploadFile");
     const fileName = document.getElementById("libraryUploadFileName");
@@ -2383,13 +2383,6 @@ const PortalDash = (() => {
       if (!uploadForm) return;
       uploadForm.reset();
       if (fileName) fileName.textContent = "";
-      if (isAdminUser) {
-        fillLibrarySectionAccess();
-        const sectionId = caseSectionSelect?.value || libraryPickerTarget?.dataset.sectionId || "";
-        uploadForm.querySelectorAll('input[name="section_ids"]').forEach((input) => {
-          input.checked = !sectionId || input.value === sectionId;
-        });
-      }
       setLibraryPickerMode("upload");
     });
 
@@ -2444,7 +2437,7 @@ const PortalDash = (() => {
       const uploadFd = new FormData();
       uploadFd.append("label", label);
       uploadFd.append("file", file);
-      if (sectionIds.length) uploadFd.append("section_ids", JSON.stringify(sectionIds));
+      uploadFd.append("section_ids", JSON.stringify(sectionIds));
       return Portal.upload("/library-attachments", uploadFd);
     }
 
@@ -2463,9 +2456,7 @@ const PortalDash = (() => {
         Portal.showAlert(alertEl, Portal.ZIP_REJECT_MESSAGE || "لا يمكن رفع ملفات ZIP.");
         return;
       }
-      const sectionIds = isAdminUser
-        ? [...uploadForm.querySelectorAll('input[name="section_ids"]:checked')].map((el) => el.value)
-        : [];
+      const sectionIds = uploadSectionIds();
       try {
         const data = await uploadLibraryFile(label, file, sectionIds);
         if (data.attachment) attachLibraryItem(data.attachment);

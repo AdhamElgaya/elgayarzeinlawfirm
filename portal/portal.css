@@ -3615,8 +3615,11 @@ a.portal-section-board {
   border: 0;
   margin: 0;
   padding: 0;
-  display: grid;
   gap: 0.4rem;
+}
+
+.portal-library-sections:not([hidden]) {
+  display: grid;
 }
 
 .portal-library-sections legend {
