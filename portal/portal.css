@@ -141,8 +141,8 @@ body.portal-page:not(.portal-login-page):not(.is-authed) {
   z-index: 130;
   align-items: center;
   justify-content: center;
-  width: 2.4rem;
-  height: 2.4rem;
+  width: 2.75rem;
+  height: 2.75rem;
   touch-action: manipulation;
   padding: 0;
   border: 1px solid rgba(200, 146, 46, 0.38);
@@ -985,8 +985,8 @@ html[data-theme="light"] .portal-btn-sm--muted:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.35rem;
-  height: 2.35rem;
+  width: 2.75rem;
+  height: 2.75rem;
   padding: 0;
   border: 1px solid rgba(200, 146, 46, 0.5);
   border-radius: 999px;
@@ -1199,19 +1199,20 @@ html.portal-dialog-open {
 .portal-role-chip {
   display: inline-flex;
   align-items: center;
-  padding: 0.18rem 0.55rem;
+  padding: 0.2rem 0.6rem;
   border-radius: 999px;
   background: rgba(200, 146, 46, 0.14);
   border: 1px solid rgba(200, 146, 46, 0.28);
   color: var(--gold-soft);
-  font-size: 0.74rem;
+  font-size: 0.94rem;
   font-weight: 700;
+  line-height: 1.5;
 }
 
 .portal-role-chip--self {
   background: rgba(46, 125, 90, 0.14);
   border-color: rgba(46, 125, 90, 0.28);
-  color: #2e7d5a;
+  color: #b7ebc9;
 }
 
 .portal-list-empty {
@@ -1247,10 +1248,11 @@ html.portal-dialog-open {
 
 .portal-badge {
   display: inline-block;
-  padding: 0.2rem 0.55rem;
+  padding: 0.2rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.94rem;
   font-weight: 700;
+  line-height: 1.5;
   letter-spacing: 0;
   text-transform: none;
 }
@@ -1288,7 +1290,8 @@ html.portal-dialog-open {
   background: #0a0a0a;
   border: 1px dashed rgba(200, 146, 46, 0.4);
   word-break: break-all;
-  font-size: 0.8rem;
+  font-size: 0.94rem;
+  line-height: 1.5;
   color: var(--muted);
 }
 
@@ -1403,9 +1406,9 @@ html.portal-dialog-open {
   }
 
   .portal-header-cta {
-    width: 2.35rem;
-    height: 2.35rem;
-    min-width: 2.35rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
     padding: 0;
     border-radius: 0.62rem;
     color: transparent;
@@ -1841,8 +1844,8 @@ html.portal-dialog-open {
   }
 
   .portal-icon-btn {
-    width: 2.15rem;
-    height: 2.15rem;
+    width: 2.75rem;
+    height: 2.75rem;
   }
 }
 
@@ -2249,8 +2252,10 @@ html.portal-dialog-open {
 }
 
 .portal-btn-ghost--sm {
-  padding: 0.42rem 0.75rem;
-  font-size: 0.8rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.94rem;
+  line-height: 1.5;
 }
 
 .portal-btn-ghost--sm.is-active {
@@ -2846,8 +2851,8 @@ html.portal-dialog-open {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.15rem;
-  height: 2.15rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: 999px;
   border: 1px solid rgba(200, 146, 46, 0.35);
   background: rgba(200, 146, 46, 0.08);
@@ -3714,8 +3719,8 @@ body.portal-attachments-admin .portal-attachments-table td:nth-child(4) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.15rem;
-  height: 2.15rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: 999px;
   border: 1px solid var(--portal-red-line);
   background: var(--portal-red-fill);
@@ -3827,7 +3832,7 @@ body.portal-attachments-admin .portal-attachments-table td:nth-child(4) {
 }
 
 .portal-calendar-toolbar .portal-date-nav {
-  min-height: 2.35rem;
+  min-height: 2.75rem;
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 0.75rem;
   background: transparent;
@@ -3838,7 +3843,7 @@ body.portal-attachments-admin .portal-attachments-table td:nth-child(4) {
 }
 
 .portal-calendar-toolbar .portal-date-nav-btn {
-  width: 2.15rem;
+  width: 2.75rem;
   border: 0;
   background: transparent;
   color: var(--muted);
@@ -3899,14 +3904,15 @@ body.portal-attachments-admin .portal-attachments-table td:nth-child(4) {
 .portal-calendar-dow {
   width: 100%;
   text-align: center;
-  font-size: 0.7rem;
+  font-size: 0.94rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.38);
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.82);
   padding: 0 0 0.55rem;
 }
 
 .portal-calendar-cell {
-  --cal-size: clamp(2.2rem, 7.8vw, 2.75rem);
+  --cal-size: clamp(2.75rem, 7.8vw, 3rem);
   width: var(--cal-size);
   height: var(--cal-size);
   padding: 0;
@@ -3930,7 +3936,7 @@ body.portal-attachments-admin .portal-attachments-table td:nth-child(4) {
 }
 
 .portal-calendar-cell strong {
-  font-size: 0.9rem;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1;
 }
@@ -3987,11 +3993,11 @@ body.portal-attachments-admin .portal-attachments-table td:nth-child(4) {
 
 @media (max-width: 720px) {
   .portal-calendar-cell {
-    --cal-size: clamp(2.35rem, 11.5vw, 2.7rem);
+    --cal-size: clamp(2.75rem, 12vw, 3rem);
   }
 
   .portal-calendar-cell strong {
-    font-size: 0.82rem;
+    font-size: 1rem;
   }
 
   .portal-calendar-mark {
@@ -4004,6 +4010,8 @@ body.portal-attachments-admin .portal-attachments-table td:nth-child(4) {
 /* Light theme — portal surfaces that use hardcoded dark colors */
 html[data-theme="light"] .portal-page {
   color-scheme: light;
+  --gold-soft: #6e4e16;
+  --gold-brand: #7a5a1e;
 }
 
 html[data-theme="light"] .portal-header {
@@ -4267,9 +4275,9 @@ html {
 
 .portal-btn-sm,
 .portal-header-cta {
-  min-height: 2.4rem;
+  min-height: 2.75rem;
   padding: 0.45rem 0.9rem;
-  font-size: 0.86rem;
+  font-size: 0.94rem;
 }
 
 .portal-user-item__actions .portal-btn-sm,
@@ -4285,12 +4293,12 @@ html {
 .portal-detail-label,
 .portal-detail-row span,
 .portal-field-hint {
-  font-size: 0.92rem;
-  line-height: 1.45;
+  font-size: 1rem;
+  line-height: 1.5;
 }
 
 .portal-badge {
-  font-size: 0.86rem;
+  font-size: 0.94rem;
   padding: 0.28rem 0.7rem;
 }
 
@@ -4336,8 +4344,8 @@ html {
 }
 
 .portal-quick-btn {
-  width: 2.45rem;
-  height: 2.45rem;
+  width: 2.75rem;
+  height: 2.75rem;
 }
 
 .portal-quick-btn svg {
@@ -4399,7 +4407,7 @@ html {
 }
 
 .portal-calendar-toolbar .portal-mode-toggle-btn {
-  min-height: 2.4rem;
+  min-height: 2.75rem;
 }
 
 @media (max-width: 760px) {
@@ -4898,7 +4906,7 @@ html[data-theme="light"].portal-compact-nav body.portal-drawer-nav .portal-heade
 
   html.portal-compact-nav body.portal-drawer-nav .portal-nav-link,
   body.portal-page.portal-drawer-nav .portal-nav-link {
-    min-height: 2.4rem;
+    min-height: 2.75rem;
     padding: 0.42rem 0.7rem;
     border: 0;
     border-inline-end: 2px solid transparent;
@@ -5024,4 +5032,46 @@ html[data-theme="light"] body.portal-page.portal-drawer-nav .portal-header {
   html[data-theme="light"] body.portal-page.portal-drawer-nav .portal-header-cta:focus-visible {
     color: #8a6420;
   }
+}
+
+/* Keyboard focus stays visible. The gold ring is the cue, not a color change alone. */
+.portal-page a:focus-visible,
+.portal-page button:focus-visible,
+.portal-page summary:focus-visible,
+.portal-page input:focus-visible,
+.portal-page select:focus-visible,
+.portal-page textarea:focus-visible,
+.portal-page [role="button"]:focus-visible {
+  outline: 2px solid #e8c98a;
+  outline-offset: 3px;
+}
+
+html[data-theme="light"] .portal-page a:focus-visible,
+html[data-theme="light"] .portal-page button:focus-visible,
+html[data-theme="light"] .portal-page summary:focus-visible,
+html[data-theme="light"] .portal-page input:focus-visible,
+html[data-theme="light"] .portal-page select:focus-visible,
+html[data-theme="light"] .portal-page textarea:focus-visible,
+html[data-theme="light"] .portal-page [role="button"]:focus-visible {
+  outline-color: #6e4e16;
+}
+
+html[data-theme="light"] .portal-role-chip--self {
+  color: #146b3a;
+}
+
+html[data-theme="light"] .portal-calendar-dow {
+  color: #3f3428;
+}
+
+.portal-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

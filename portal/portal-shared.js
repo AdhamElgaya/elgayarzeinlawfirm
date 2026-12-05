@@ -1136,7 +1136,7 @@ const PortalDash = (() => {
       <div class="portal-attachment-saved-info">
         ${
           href
-            ? `<a class="portal-attachment-saved-link" href="${Portal.escapeHtml(href)}" target="_blank" rel="noopener">${Portal.escapeHtml(label)}</a>`
+            ? `<a class="portal-attachment-saved-link" href="${Portal.escapeHtml(href)}" target="_blank" rel="noopener" title="يفتح في نافذة جديدة">${Portal.escapeHtml(label)}<span class="portal-sr">، يفتح في نافذة جديدة</span></a>`
             : `<span class="portal-attachment-saved-label">${Portal.escapeHtml(label)}</span>`
         }
       </div>
@@ -1263,7 +1263,7 @@ const PortalDash = (() => {
                 ? `<ul class="portal-detail-links">${attachments
                     .map((a) => {
                       const href = attachmentHref(a);
-                      return `<li>${href ? `<a href="${Portal.escapeHtml(href)}" target="_blank" rel="noopener">${Portal.escapeHtml(a.label || a.originalName || "مرفق")}</a>` : Portal.escapeHtml(a.label)}</li>`;
+                      return `<li>${href ? `<a href="${Portal.escapeHtml(href)}" target="_blank" rel="noopener" title="يفتح في نافذة جديدة">${Portal.escapeHtml(a.label || a.originalName || "مرفق")}<span class="portal-sr">، يفتح في نافذة جديدة</span></a>` : Portal.escapeHtml(a.label)}</li>`;
                     })
                     .join("")}</ul>`
                 : `<p class="portal-detail-empty">لا توجد مرفقات.</p>`
