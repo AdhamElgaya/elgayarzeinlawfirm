@@ -5075,3 +5075,36 @@ html[data-theme="light"] .portal-calendar-dow {
   white-space: nowrap;
   border: 0;
 }
+
+/* Same corner as the search field. */
+.portal-page .portal-btn-sm,
+.portal-page .portal-btn-ghost,
+.portal-page .portal-btn-ghost--sm,
+.portal-page .portal-add-btn,
+.portal-page .portal-link-btn,
+.portal-page .portal-btn-danger,
+.portal-page .portal-status-btn,
+.portal-page .portal-back-link,
+.portal-page .portal-mode-toggle,
+.portal-page .portal-mode-toggle-btn,
+.portal-page .portal-icon-btn,
+.portal-page .portal-quick-btn,
+.portal-page .portal-attachment-view-btn,
+.portal-page .portal-attachment-edit-btn,
+.portal-page .portal-attachment-download-link,
+.portal-page .portal-attachment-delete-btn,
+.portal-page .portal-dialog-actions .btn,
+.portal-page .portal-detail-actions .btn,
+.portal-page .btn,
+.portal-page .portal-search-bar input[type="search"],
+.portal-page .portal-search-bar input[type="date"],
+.portal-page .portal-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.portal-page .portal-form select,
+.portal-page .portal-form textarea,
+.portal-page .portal-select-trigger,
+.portal-page .portal-select-menu,
+.portal-page .portal-date-nav,
+.portal-page .portal-detail-input,
+.portal-page .portal-detail-notes {
+  border-radius: 0.65rem;
+}

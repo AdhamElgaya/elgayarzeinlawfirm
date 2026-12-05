@@ -1,11 +1,11 @@
-const CACHE_NAME = "gz-portal-v35";
+const CACHE_NAME = "gz-portal-v36";
 const OFFLINE_URL = "/portal/offline.html";
 const PRECACHE_URLS = [
   OFFLINE_URL,
   "/portal/manifest.json",
   "/portal/login.html",
   "/portal/home.html",
-  "/portal/portal.css?v=89",
+  "/portal/portal.css?v=90",
   "/portal/portal.js?v=29",
   "/styles.css",
   "/i18n-boot.js",
