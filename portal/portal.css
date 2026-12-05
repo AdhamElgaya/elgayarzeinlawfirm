@@ -2318,6 +2318,50 @@ html.portal-dialog-open {
   flex-shrink: 0;
 }
 
+a.portal-quick-btn {
+  text-decoration: none;
+}
+
+.portal-case-page {
+  display: grid;
+  gap: 1rem;
+}
+
+#casePageBody.portal-panel {
+  padding: 1.5rem 1.65rem 1.75rem;
+}
+
+.portal-case-layout {
+  display: grid;
+  grid-template-columns: minmax(17rem, 26rem) minmax(0, 1fr);
+  gap: 1.75rem 2.5rem;
+  align-items: start;
+}
+
+.portal-case-sheet .portal-detail-head h2 {
+  font-size: clamp(1.7rem, 3vw, 2.15rem);
+}
+
+.portal-case-sheet .portal-detail-notes {
+  min-height: 16rem;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.portal-case-sheet .portal-detail-row {
+  padding: 0.8rem 0;
+}
+
+.portal-case-work > .portal-detail-subtitle:first-child {
+  margin-top: 0;
+}
+
+@media (max-width: 860px) {
+  .portal-case-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
 .portal-quick-btn {
   display: inline-flex;
   align-items: center;
@@ -2460,7 +2504,8 @@ html.portal-dialog-open {
   font-size: 0.88rem;
 }
 
-.portal-detail-wrap .portal-detail-row {
+.portal-detail-wrap .portal-detail-row,
+.portal-case-sheet .portal-detail-row {
   grid-template-columns: 8.5rem minmax(0, 1fr);
   column-gap: 1rem;
   align-items: baseline;
@@ -2468,6 +2513,11 @@ html.portal-dialog-open {
   padding: 0.55rem 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   font-size: 1rem;
+}
+
+.portal-case-sheet .portal-detail-row {
+  grid-template-columns: 11rem minmax(0, 1fr);
+  padding: 0.85rem 0;
 }
 
 .portal-detail-row span {
@@ -5212,7 +5262,8 @@ html[data-theme="light"] .portal-page .portal-calendar-cell.is-selected .portal-
   background: #fffdf8;
 }
 
-html[data-theme="light"] .portal-detail-wrap .portal-detail-row {
+html[data-theme="light"] .portal-detail-wrap .portal-detail-row,
+html[data-theme="light"] .portal-case-sheet .portal-detail-row {
   border-bottom-color: rgba(80, 55, 20, 0.12);
 }
 

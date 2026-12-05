@@ -103,6 +103,16 @@ const PortalDash = (() => {
     return `<button type="button" class="portal-link-btn" data-action="${action}" data-id="${Portal.escapeHtml(id)}">${Portal.escapeHtml(label)}</button>`;
   }
 
+  function caseInfoLink(id, label = "عرض") {
+    return `<a class="portal-quick-btn portal-quick-btn--info" href="case.html?id=${encodeURIComponent(id)}" title="${Portal.escapeHtml(label)}" aria-label="${Portal.escapeHtml(label)}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v6" stroke-linecap="round" />
+        <circle cx="12" cy="8" r="1" fill="currentColor" stroke="none" />
+      </svg>
+    </a>`;
+  }
+
   function infoIconBtn(action, id, label = "التفاصيل") {
     return `<button type="button" class="portal-quick-btn portal-quick-btn--info" data-action="${action}" data-id="${Portal.escapeHtml(id)}" title="${Portal.escapeHtml(label)}" aria-label="${Portal.escapeHtml(label)}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -404,7 +414,7 @@ const PortalDash = (() => {
               ${assigneeLine ? `<span class="portal-list-item__assignee">${assigneeLine}</span>` : ""}
             </div>
             <div class="portal-list-item__actions">
-              ${infoIconBtn("show-case", c.id, "عرض")}
+              ${caseInfoLink(c.id, "عرض")}
               ${isAdminOnly && c.status !== "archived" ? archiveIconBtn("archive-case", c.id) : ""}
             </div>
           </div>
@@ -864,6 +874,42 @@ const PortalDash = (() => {
     });
   }
 
+  function closeDetailDialog() {
+    if (detailDialog?.open) detailDialog.close();
+  }
+
+  function caseDetailRoot() {
+    if (pageType === "case") return document.getElementById("casePageBody") || detailDialogBody;
+    return detailDialogBody;
+  }
+
+  function arrangeCasePage(root) {
+    const detail = root.querySelector(".portal-detail");
+    if (!detail || detail.querySelector(".portal-case-layout")) return;
+    detail.classList.add("portal-case-sheet");
+    const head = detail.querySelector(".portal-detail-head");
+    const cta = detail.querySelector(".portal-detail-cta");
+    const alert = detail.querySelector("#caseDetailAlert");
+    const layout = document.createElement("div");
+    layout.className = "portal-case-layout";
+    const facts = document.createElement("section");
+    facts.className = "portal-case-facts";
+    const work = document.createElement("section");
+    work.className = "portal-case-work";
+    const nodes = [...detail.children].filter((el) => el !== head && el !== cta && el !== alert);
+    let inWork = false;
+    for (const node of nodes) {
+      if (node.matches?.("h3") && (node.textContent || "").includes("مستجدات")) inWork = true;
+      (inWork ? work : facts).appendChild(node);
+    }
+    layout.append(facts, work);
+    if (alert) detail.insertBefore(layout, alert);
+    else detail.append(layout);
+    detail.querySelectorAll("#closeDetailBtn").forEach((btn) => btn.remove());
+    const title = head?.querySelector("h2")?.textContent?.trim();
+    if (title) document.title = `مكتب الجيار و زين | ${title}`;
+  }
+
   async function archiveCaseEntity(id) {
     if (!id) return;
     const confirmed = await askArchiveConfirm();
@@ -871,7 +917,7 @@ const PortalDash = (() => {
 
     try {
       await Portal.request(`/dashboard/cases/${id}/archive`, { method: "POST" });
-      detailDialog.close();
+      closeDetailDialog();
       await refresh();
     } catch (error) {
       const alertEl = document.getElementById("caseDetailAlert");
@@ -894,7 +940,7 @@ const PortalDash = (() => {
 
     try {
       await Portal.request(endpoints[type], { method: "DELETE" });
-      detailDialog.close();
+      closeDetailDialog();
       await refresh();
     } catch (error) {
       const alertId =
@@ -1196,8 +1242,11 @@ const PortalDash = (() => {
   }
 
   async function openCaseDetail(caseId) {
-    detailDialogBody.innerHTML = `<p class="portal-detail-loading">جاري التحميل...</p>`;
-    detailDialog.showModal();
+    const onPage = pageType === "case";
+    const root = onPage ? document.getElementById("casePageBody") : detailDialogBody;
+    if (!root) return;
+    root.innerHTML = `<p class="portal-detail-loading">جاري التحميل...</p>`;
+    if (!onPage && detailDialog) detailDialog.showModal();
     try {
       const data = await Portal.request(`/dashboard/cases/${caseId}`);
       const c = data.case;
@@ -1218,7 +1267,7 @@ const PortalDash = (() => {
         : `<p class="portal-detail-empty">لا توجد مهام بعد لهذه القضية.</p>`;
       const attachments = c.attachments || [];
       const savedAttachments = attachments.filter(isSavedAttachment);
-      detailDialogBody.innerHTML = `
+      root.innerHTML = `
           <div class="portal-detail" data-case-id="${c.id}" data-section-id="${Portal.escapeHtml(c.section_id || "")}">
           <div class="portal-detail-head">
             <h2>${Portal.escapeHtml(c.case_number || c.title)}</h2>
@@ -1270,8 +1319,9 @@ const PortalDash = (() => {
           }
           <div id="caseDetailAlert" class="portal-alert portal-alert--error" hidden></div>
         </div>`;
+      if (onPage) arrangeCasePage(root);
     } catch (error) {
-      detailDialogBody.innerHTML = `<p class="portal-alert portal-alert--error">${Portal.escapeHtml(error.message)}</p>`;
+      root.innerHTML = `<p class="portal-alert portal-alert--error">${Portal.escapeHtml(error.message)}</p>`;
     }
   }
 
@@ -1573,7 +1623,7 @@ const PortalDash = (() => {
     }
   }
 
-  async function collectCaseAttachments(caseId, root = detailDialogBody) {
+  async function collectCaseAttachments(caseId, root = caseDetailRoot()) {
     const rows = [...(root || document).querySelectorAll(".portal-attachment-row")];
     const attachments = [];
 
@@ -2616,7 +2666,11 @@ const PortalDash = (() => {
 
     document.body.addEventListener("click", async (event) => {
       if (event.target.closest("#closeDetailBtn")) {
-        detailDialog.close();
+        if (pageType === "case") {
+          document.getElementById("caseBackLink")?.click();
+          return;
+        }
+        closeDetailDialog();
         return;
       }
 
@@ -2626,14 +2680,14 @@ const PortalDash = (() => {
       }
 
       if (event.target.closest("#saveCaseBtn")) {
-        const caseId = detailDialogBody.querySelector("[data-case-id]")?.dataset.caseId;
+        const caseId = caseDetailRoot()?.querySelector("[data-case-id]")?.dataset.caseId;
         if (caseId) saveCaseDetail(caseId);
         return;
       }
 
       if (event.target.closest("#addAttachmentBtn")) {
         const list = document.getElementById("caseAttachmentsList");
-        const sectionId = detailDialogBody.querySelector("[data-case-id]")?.dataset.sectionId || "";
+        const sectionId = caseDetailRoot()?.querySelector("[data-case-id]")?.dataset.sectionId || "";
         if (list) list.dataset.sectionId = sectionId;
         openLibraryPicker(list, sectionId);
         return;
@@ -2647,7 +2701,7 @@ const PortalDash = (() => {
         row?.remove();
         refreshCaseAttachmentCount();
         if (isSaved) {
-          const caseId = detailDialogBody.querySelector("[data-case-id]")?.dataset.caseId;
+          const caseId = caseDetailRoot()?.querySelector("[data-case-id]")?.dataset.caseId;
           if (caseId) await saveCaseDetail(caseId, { quiet: true });
         }
         return;
@@ -2661,6 +2715,8 @@ const PortalDash = (() => {
         else updateTaskStatus(taskId, statusBtn.dataset.status);
         return;
       }
+
+      if (event.target.closest("a[href]")) return;
 
       const btn = event.target.closest("[data-action]");
       if (!btn) return;
@@ -2692,7 +2748,7 @@ const PortalDash = (() => {
         event.preventDefault();
         event.stopPropagation();
         if (action === "edit-case" && !isAdminOnly && !isSectionManager) return;
-        detailDialog.close();
+        closeDetailDialog();
         await openEditCaseDialog(id, { assignSection: action === "assign-case-section" });
         return;
       }
@@ -2701,7 +2757,7 @@ const PortalDash = (() => {
         event.preventDefault();
         event.stopPropagation();
         if (!isAdminOnly) return;
-        detailDialog.close();
+        closeDetailDialog();
         await openEditClientDialog(id);
         return;
       }
@@ -2709,7 +2765,7 @@ const PortalDash = (() => {
       if (action === "edit-task") {
         event.preventDefault();
         event.stopPropagation();
-        detailDialog.close();
+        closeDetailDialog();
         await openEditTaskDialog(id);
         return;
       }
@@ -2735,12 +2791,20 @@ const PortalDash = (() => {
       }
 
       if (action === "show-client") openClientDetail(id);
-      if (action === "show-case") openCaseDetail(id);
+      if (action === "show-case") {
+        window.location.href = `case.html?id=${encodeURIComponent(id)}`;
+        return;
+      }
       if (action === "show-task") openTaskDetail(id);
     });
   }
 
   async function refresh() {
+    if (pageType === "case") {
+      const id = new URLSearchParams(window.location.search).get("id");
+      if (id) await openCaseDetail(id);
+      return;
+    }
     if (pageType === "archived") {
       const data = await Portal.request("/dashboard/archived");
       archivedCases = data.cases || [];
@@ -3018,6 +3082,28 @@ const PortalDash = (() => {
     }
 
     PortalNav.init(user);
+
+    if (pageType === "case") {
+      const caseId = new URLSearchParams(window.location.search).get("id");
+      if (!caseId) {
+        window.location.href = "cases.html";
+        return;
+      }
+      const back = document.getElementById("caseBackLink");
+      if (back && document.referrer) {
+        try {
+          const ref = new URL(document.referrer);
+          if (ref.origin === window.location.origin && !ref.pathname.endsWith("/case.html")) {
+            back.addEventListener("click", (event) => {
+              event.preventDefault();
+              history.back();
+            });
+          }
+        } catch {
+          /* keep the cases link */
+        }
+      }
+    }
 
     if (isAdminUser || isSectionManager) setupLibraryPicker();
 

@@ -89,7 +89,10 @@ const PortalNav = (() => {
 
     document.querySelectorAll(".portal-nav-link[data-nav]").forEach((link) => {
       const nav = link.dataset.nav;
-      link.classList.toggle("is-active", nav === page || (page === "section" && nav === "sections"));
+      link.classList.toggle(
+        "is-active",
+        nav === page || (page === "section" && nav === "sections") || (page === "case" && nav === "cases")
+      );
     });
     decorateNavIcons();
 
