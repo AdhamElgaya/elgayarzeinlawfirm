@@ -5412,3 +5412,125 @@ html[data-theme="light"] .portal-detail-wrap::-webkit-scrollbar-track {
   background: #efe8dc;
   border: 0;
 }
+
+/* Phone: the new inline fields and tables need the full width. */
+@media (max-width: 760px) {
+  .portal-case-page .portal-back-link {
+    width: auto;
+    height: auto;
+    justify-self: start;
+    min-height: 2.75rem;
+    padding: 0.35rem 0.85rem;
+    gap: 0.4rem;
+  }
+
+  #casePageBody.portal-panel {
+    padding: 1rem 0.9rem 1.15rem;
+  }
+
+  .portal-case-sheet .portal-detail-head {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .portal-case-sheet .portal-detail-head-actions {
+    width: auto;
+    flex-shrink: 0;
+  }
+
+  .portal-case-sheet .portal-detail-head h2 {
+    font-size: 1.65rem;
+  }
+
+  .portal-detail-wrap .portal-detail-row,
+  .portal-case-sheet .portal-detail-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.15rem;
+    align-items: start;
+    padding: 0.7rem 0;
+  }
+
+  .portal-attachments-scroll {
+    max-height: none;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .portal-attachments-table thead {
+    display: none;
+  }
+
+  .portal-attachments-table,
+  .portal-attachments-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .portal-attachments-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.55rem;
+    row-gap: 0.15rem;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .portal-attachments-table th,
+  .portal-attachments-table td {
+    display: block;
+    width: auto !important;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+  }
+
+  .portal-attachments-table td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .portal-attachments-table td:nth-child(4) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .portal-attachments-table td:nth-child(2),
+  .portal-attachments-table td:nth-child(3) {
+    grid-column: 1 / -1;
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+
+  .portal-section-board .portal-section-table thead {
+    display: none;
+  }
+
+  .portal-section-board .portal-section-table,
+  .portal-section-board .portal-section-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .portal-section-board__summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.7rem 0.85rem;
+  }
+
+  .portal-section-board__summary td {
+    display: block;
+    width: auto;
+    border: 0;
+    padding: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  html[data-theme="light"] .portal-attachments-table tr {
+    border-bottom-color: rgba(80, 55, 20, 0.12);
+  }
+}
