@@ -2327,6 +2327,19 @@ a.portal-quick-btn {
   gap: 1rem;
 }
 
+.portal-case-page .portal-back-link {
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  gap: 0;
+}
+
+.portal-case-page .portal-back-link:hover,
+[dir="rtl"] .portal-case-page .portal-back-link:hover {
+  transform: none;
+}
+
 #casePageBody.portal-panel {
   padding: 1.5rem 1.65rem 1.75rem;
   border-radius: 0.65rem;
