@@ -5132,3 +5132,28 @@ html[data-theme="light"] .portal-page .btn:not(.btn-outline):not(.portal-btn-gho
   color: #fffdf8;
   filter: none;
 }
+
+html[data-theme="light"] .portal-page .portal-date-nav-btn {
+  background: transparent;
+  color: #6e4e16;
+}
+
+html[data-theme="light"] .portal-page .portal-date-nav-btn:hover,
+html[data-theme="light"] .portal-page .portal-date-nav-btn:focus-visible {
+  background: rgba(110, 78, 22, 0.1);
+  color: #6e4e16;
+}
+
+html[data-theme="light"] .portal-page .portal-empty-state svg {
+  color: #6e4e16;
+}
+
+html[data-theme="light"] .portal-page .portal-calendar-cell.is-selected,
+html[data-theme="light"] .portal-page .portal-calendar-cell.is-selected:hover {
+  background: #6e4e16;
+  color: #fffdf8;
+}
+
+html[data-theme="light"] .portal-page .portal-calendar-cell.is-selected .portal-calendar-mark {
+  background: #fffdf8;
+}
