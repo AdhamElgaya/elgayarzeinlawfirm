@@ -63,13 +63,12 @@
 
         <section class="portal-panel" id="pushNotifyPanel" hidden></section>
 
-        <section class="portal-panel" id="homeInboxPanel" hidden>
+        <section class="portal-panel">
           <div class="portal-panel-head">
-            <h2>صندوق الوارد</h2>
-            <a class="portal-panel-view-all" id="homeInboxLink" href="cases.html?inbox=1">فتح الصندوق</a>
+            <h2 id="homeCasesTitle">أحدث القضايا</h2>
+            <a class="portal-panel-view-all" href="cases.html">عرض الكل</a>
           </div>
-          <p id="homeInboxText">قضايا بانتظار التوزيع.</p>
-          <ul class="portal-list" id="homeInboxList"></ul>
+          <ul class="portal-list" id="homeCasesList"></ul>
         </section>
 
         <div class="portal-home-grid">
@@ -91,12 +90,13 @@
             </section>
           </div>
 
-          <section class="portal-panel">
+          <section class="portal-panel" id="homeInboxPanel" hidden>
             <div class="portal-panel-head">
-              <h2 id="homeCasesTitle">أحدث القضايا</h2>
-              <a class="portal-panel-view-all" href="cases.html">عرض الكل</a>
+              <h2>صندوق الوارد</h2>
+              <a class="portal-panel-view-all" id="homeInboxLink" href="cases.html?inbox=1">فتح الصندوق</a>
             </div>
-            <ul class="portal-list" id="homeCasesList"></ul>
+            <p id="homeInboxText">قضايا بانتظار التوزيع.</p>
+            <ul class="portal-list" id="homeInboxList"></ul>
           </section>
         </div>
       </div>
