@@ -5108,3 +5108,27 @@ html[data-theme="light"] .portal-calendar-dow {
 .portal-page .portal-detail-notes {
   border-radius: 0.65rem;
 }
+
+html[data-theme="light"] .portal-page .portal-btn-sm:not(.portal-btn-sm--muted):not(.portal-header-cta),
+html[data-theme="light"] .portal-page .portal-add-btn,
+html[data-theme="light"] .portal-page .portal-mode-toggle-btn.is-active,
+html[data-theme="light"] .portal-page .btn:not(.btn-outline):not(.portal-btn-ghost) {
+  background: #6e4e16;
+  border-color: #6e4e16;
+  color: #fffdf8;
+  box-shadow: none;
+  filter: none;
+}
+
+html[data-theme="light"] .portal-page .portal-btn-sm:not(.portal-btn-sm--muted):not(.portal-header-cta):hover,
+html[data-theme="light"] .portal-page .portal-btn-sm:not(.portal-btn-sm--muted):not(.portal-header-cta):focus-visible,
+html[data-theme="light"] .portal-page .portal-add-btn:hover,
+html[data-theme="light"] .portal-page .portal-add-btn:focus-visible,
+html[data-theme="light"] .portal-page .portal-mode-toggle-btn.is-active:hover,
+html[data-theme="light"] .portal-page .btn:not(.btn-outline):not(.portal-btn-ghost):hover,
+html[data-theme="light"] .portal-page .btn:not(.btn-outline):not(.portal-btn-ghost):focus-visible {
+  background: #7d5a1c;
+  border-color: #7d5a1c;
+  color: #fffdf8;
+  filter: none;
+}
