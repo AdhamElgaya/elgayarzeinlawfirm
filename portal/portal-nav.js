@@ -143,7 +143,12 @@ const PortalNav = (() => {
     function syncHeaderHeight() {
       const header = document.querySelector(".portal-header");
       if (!header) return;
-      document.documentElement.style.setProperty("--portal-header-height", `${header.offsetHeight}px`);
+      const rail = window.matchMedia("(min-width: 1040px) and (min-height: 640px)").matches
+        && document.body.classList.contains("portal-drawer-nav");
+      document.documentElement.style.setProperty(
+        "--portal-header-height",
+        rail ? "0px" : `${header.offsetHeight}px`
+      );
     }
     syncHeaderHeight();
     if (!window.__portalHeaderResizeBound) {
