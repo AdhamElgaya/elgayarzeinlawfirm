@@ -1300,14 +1300,14 @@ const PortalDash = (() => {
             ${savedAttachments.map((item) => savedAttachmentRow(item, canDeleteAttachments)).join("")}
           </div>
           ${
-            canEdit
+            canEdit && canManageLibrary
               ? `<div class="portal-detail-actions portal-detail-actions--case">
                   <div class="portal-detail-actions__end">
-                    ${canManageLibrary ? `<button type="button" class="portal-detail-icon" id="addAttachmentBtn" title="إضافة مرفق" aria-label="إضافة مرفق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg></button>` : ""}
-                    <button type="button" class="portal-detail-icon" id="closeDetailBtn" title="إغلاق" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></button>
-                    <button type="button" class="btn portal-detail-icon" id="saveCaseBtn" title="حفظ" aria-label="حفظ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    <button type="button" class="portal-detail-icon" id="addAttachmentBtn" title="إضافة مرفق" aria-label="إضافة مرفق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg></button>
                   </div>
                 </div>`
+              : canEdit
+                ? ""
               : attachments.length
                 ? `<ul class="portal-detail-links">${attachments
                     .map((a) => {
@@ -1320,6 +1320,7 @@ const PortalDash = (() => {
           <div id="caseDetailAlert" class="portal-alert portal-alert--error" hidden></div>
         </div>`;
       if (onPage) arrangeCasePage(root);
+      bindCaseNotesAutosave(root);
     } catch (error) {
       root.innerHTML = `<p class="portal-alert portal-alert--error">${Portal.escapeHtml(error.message)}</p>`;
     }
@@ -1452,7 +1453,9 @@ const PortalDash = (() => {
       }
 
       setEditCaseDialogMode(assignSection && isStaffInboxCase(c));
+      form.dataset.live = "0";
       dialog.showModal();
+      form.dataset.live = "1";
       if (assignSection && isStaffInboxCase(c)) {
         document.getElementById("editCaseSectionSelect")?.focus();
       }
@@ -1708,6 +1711,26 @@ const PortalDash = (() => {
     }
 
     return attachments;
+  }
+
+  let caseNotesTimer = 0;
+  let caseSaveTail = Promise.resolve();
+  let editCaseSaveTimer = 0;
+
+  function queueCaseSave(caseId) {
+    if (!caseId) return caseSaveTail;
+    caseSaveTail = caseSaveTail.catch(() => {}).then(() => saveCaseDetail(caseId, { quiet: true }));
+    return caseSaveTail;
+  }
+
+  function bindCaseNotesAutosave(root) {
+    const notes = root.querySelector("#caseNotesInput");
+    const caseId = root.querySelector("[data-case-id]")?.dataset.caseId;
+    if (!notes || !caseId) return;
+    notes.addEventListener("input", () => {
+      window.clearTimeout(caseNotesTimer);
+      caseNotesTimer = window.setTimeout(() => queueCaseSave(caseId), 700);
+    });
   }
 
   async function saveCaseDetail(caseId, options = {}) {
@@ -1979,7 +2002,11 @@ const PortalDash = (() => {
     if (!libraryPickerTarget || !item?.id) return;
     if (currentCaseAttachmentIds().includes(item.id)) return;
     libraryPickerTarget.insertAdjacentHTML("beforeend", savedAttachmentRow(item, true));
-    if (libraryPickerTarget.id === "caseAttachmentsList") refreshCaseAttachmentCount();
+    if (libraryPickerTarget.id === "caseAttachmentsList") {
+      refreshCaseAttachmentCount();
+      const caseId = caseDetailRoot()?.querySelector("[data-case-id]")?.dataset.caseId;
+      queueCaseSave(caseId);
+    }
   }
 
   async function loadLibraryPage({ reset = false } = {}) {
@@ -2455,6 +2482,28 @@ const PortalDash = (() => {
       }
     });
 
+    const editForm = document.getElementById("editCaseForm");
+    const scheduleEditCaseSave = (immediate) => {
+      if (!editForm || editForm.dataset.live !== "1") return;
+      window.clearTimeout(editCaseSaveTimer);
+      const run = () => {
+        if (editForm.dataset.saving === "1") {
+          editForm.dataset.pending = "1";
+          return;
+        }
+        editForm.dataset.autosave = "1";
+        editForm.requestSubmit();
+      };
+      if (immediate) run();
+      else editCaseSaveTimer = window.setTimeout(run, 700);
+    };
+    editForm?.addEventListener("input", (event) => {
+      if (event.target.matches("input, textarea")) scheduleEditCaseSave(false);
+    });
+    editForm?.addEventListener("change", (event) => {
+      if (event.target.matches("select")) scheduleEditCaseSave(true);
+    });
+
     document.body.addEventListener("submit", async (event) => {
       const form = event.target;
       if (form?.id !== "editCaseForm") return;
@@ -2462,7 +2511,8 @@ const PortalDash = (() => {
 
       const alertEl = document.getElementById("editCaseAlert");
       const dialog = document.getElementById("editCaseDialog");
-      const submitBtn = form.querySelector('button[type="submit"]');
+      const autosave = form.dataset.autosave === "1";
+      form.dataset.autosave = "0";
       Portal.hideAlert(alertEl);
 
       const fd = new FormData(form);
@@ -2484,7 +2534,7 @@ const PortalDash = (() => {
           return;
         }
       } else if (isAdminUser && (!opponentName || !caseNumber)) {
-        Portal.showAlert(alertEl, "اسم الخصم ورقم القضية مطلوبان.");
+        if (!autosave) Portal.showAlert(alertEl, "اسم الخصم ورقم القضية مطلوبان.");
         return;
       }
       if (!assignSectionOnly && isAdminUser && !clientId) {
@@ -2508,18 +2558,31 @@ const PortalDash = (() => {
             }
           : { opponent_name: opponentName, case_number: caseNumber, client_id: clientId, section_id: sectionId, status };
 
-      if (submitBtn) submitBtn.disabled = true;
+      window.clearTimeout(caseNotesTimer);
+      const notesCaseId = document.getElementById("caseNotesInput")
+        ? caseDetailRoot()?.querySelector("[data-case-id]")?.dataset.caseId
+        : "";
+      if (notesCaseId) await queueCaseSave(notesCaseId);
+
+      form.dataset.saving = "1";
       try {
         await Portal.request(`/dashboard/cases/${caseId}`, { method: "PATCH", body: JSON.stringify(body) });
-        setEditCaseDialogMode(false);
-        dialog?.close();
-        Portal.showToast("تم الحفظ.", "success");
+        if (assignSectionOnly) {
+          setEditCaseDialogMode(false);
+          dialog?.close();
+          Portal.showToast("تم الحفظ.", "success");
+        }
         await refresh();
-        await openCaseDetail(caseId);
+        if (pageType !== "case") await openCaseDetail(caseId);
       } catch (error) {
         Portal.showAlert(alertEl, error.message);
       } finally {
-        if (submitBtn) submitBtn.disabled = false;
+        form.dataset.saving = "0";
+        if (form.dataset.pending === "1" && form.dataset.live === "1") {
+          form.dataset.pending = "0";
+          form.dataset.autosave = "1";
+          form.requestSubmit();
+        }
       }
     });
   }
@@ -3011,7 +3074,7 @@ const PortalDash = (() => {
       return;
     }
     try {
-      const res = await fetch("dialogs.fragment.html?v=33");
+      const res = await fetch("dialogs.fragment.html?v=34");
       if (res.ok) {
         document.body.insertAdjacentHTML("beforeend", await res.text());
         bindDialogRefs();
