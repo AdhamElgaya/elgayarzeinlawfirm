@@ -1194,7 +1194,7 @@ const PortalDash = (() => {
               ? `<button type="button" class="portal-file-menu__item" role="menuitem" data-action="view-attachment" data-view-url="${Portal.escapeHtml(viewHref)}" data-mime-type="${Portal.escapeHtml(mimeType)}" data-original-name="${Portal.escapeHtml(originalName)}" data-filename="${Portal.escapeHtml(filename)}" data-label="${Portal.escapeHtml(label)}">معاينة</button>`
               : ""
           }
-          ${canRename ? `<button type="button" class="portal-file-menu__item" role="menuitem" data-action="rename-attachment">تغيير الاسم</button>` : ""}
+          ${canRename ? `<button type="button" class="portal-file-menu__item" role="menuitem" data-action="rename-attachment">تعديل</button>` : ""}
         </div>
       </div>
     </div>`;
