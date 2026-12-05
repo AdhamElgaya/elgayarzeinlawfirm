@@ -1171,9 +1171,7 @@ const PortalDash = (() => {
     const originalName = item.originalName || "";
     const filename = item.filename || "";
     const canView = Boolean(viewHref && item.filename);
-    const nameField = canRename
-      ? `<input class="portal-attachment-name-input" type="text" value="${Portal.escapeHtml(label)}" data-saved="${Portal.escapeHtml(label)}" aria-label="اسم المرفق" autocomplete="off" />`
-      : `<span class="portal-attachment-saved-label">${Portal.escapeHtml(label)}</span>`;
+    const nameField = `<span class="portal-attachment-saved-label">${Portal.escapeHtml(label)}</span>`;
 
     return `<div class="portal-attachment-row portal-attachment-row--saved"
       data-attachment-id="${Portal.escapeHtml(item.id)}"
@@ -1196,6 +1194,7 @@ const PortalDash = (() => {
               ? `<button type="button" class="portal-file-menu__item" role="menuitem" data-action="view-attachment" data-view-url="${Portal.escapeHtml(viewHref)}" data-mime-type="${Portal.escapeHtml(mimeType)}" data-original-name="${Portal.escapeHtml(originalName)}" data-filename="${Portal.escapeHtml(filename)}" data-label="${Portal.escapeHtml(label)}">معاينة</button>`
               : ""
           }
+          ${canRename ? `<button type="button" class="portal-file-menu__item" role="menuitem" data-action="rename-attachment">تغيير الاسم</button>` : ""}
         </div>
       </div>
     </div>`;
@@ -1240,15 +1239,41 @@ const PortalDash = (() => {
     if (toggle) toggle.setAttribute("aria-expanded", "true");
   }
 
+  function showAttachmentName(input, label) {
+    if (!input?.isConnected) return;
+    const span = document.createElement("span");
+    span.className = "portal-attachment-saved-label";
+    span.textContent = label;
+    input.replaceWith(span);
+  }
+
+  function beginCaseAttachmentRename(row) {
+    if (!row || row.querySelector(".portal-attachment-name-input")) return;
+    const labelEl = row.querySelector(".portal-attachment-saved-label");
+    const label = row.dataset.label || labelEl?.textContent || "";
+    const input = document.createElement("input");
+    input.className = "portal-attachment-name-input";
+    input.type = "text";
+    input.value = label;
+    input.dataset.saved = label;
+    input.setAttribute("aria-label", "اسم المرفق");
+    input.autocomplete = "off";
+    if (labelEl) labelEl.replaceWith(input);
+    else row.prepend(input);
+    requestAnimationFrame(() => {
+      input.focus();
+      input.select();
+    });
+  }
+
   async function saveCaseAttachmentName(input) {
     if (!input || input.dataset.saving === "1") return;
     const next = input.value.trim();
     const previous = input.dataset.saved || "";
-    if (!next) {
-      input.value = previous;
+    if (!next || next === previous) {
+      showAttachmentName(input, previous);
       return;
     }
-    if (next === previous) return;
     const row = input.closest(".portal-attachment-row");
     const caseId = caseDetailRoot()?.querySelector("[data-case-id]")?.dataset.caseId;
     if (!row || !caseId) return;
@@ -1257,14 +1282,13 @@ const PortalDash = (() => {
     const saved = await queueCaseSave(caseId, { skipAttachmentRender: true });
     if (saved === false) {
       row.dataset.label = previous;
-      input.value = previous;
+      showAttachmentName(input, previous);
     } else {
-      input.dataset.saved = next;
-      input.value = next;
       const menuBtn = row.querySelector(".portal-file-menu-btn");
       if (menuBtn) menuBtn.setAttribute("aria-label", `إجراءات ${next}`);
       const viewBtn = row.querySelector("[data-action='view-attachment']");
       if (viewBtn) viewBtn.dataset.label = next;
+      showAttachmentName(input, next);
     }
     delete input.dataset.saving;
   }
@@ -3001,6 +3025,13 @@ const PortalDash = (() => {
         queueMicrotask(() => closeFileMenus());
       } else {
         closeFileMenus();
+      }
+
+      const renameBtn = event.target.closest("[data-action='rename-attachment']");
+      if (renameBtn) {
+        event.preventDefault();
+        beginCaseAttachmentRename(renameBtn.closest(".portal-attachment-row"));
+        return;
       }
 
       const filesToggle = event.target.closest("#caseFilesToggle");
