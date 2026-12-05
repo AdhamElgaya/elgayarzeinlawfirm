@@ -2972,8 +2972,60 @@ html[data-theme="light"] .portal-case-sheet select.portal-case-inline {
   transition: transform 0.15s ease;
 }
 
-.portal-case-files__toggle[aria-expanded="false"] .portal-case-files__chevron {
+.portal-case-files__toggle[aria-expanded="false"] .portal-case-files__chevron,
+.portal-attachment-folder__toggle[aria-expanded="false"] .portal-case-files__chevron {
   transform: rotate(90deg);
+}
+
+.portal-folder-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.portal-attachment-folder {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.portal-attachment-folder__toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.portal-attachment-folder__icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: 0 0 auto;
+  color: var(--gold-soft);
+}
+
+.portal-attachment-folder__toggle span[dir="ltr"] {
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 0.9rem;
+  color: var(--gold-soft);
+}
+
+.portal-attachment-folder__files {
+  display: grid;
+  gap: 0.45rem;
+  padding-inline-start: 1.35rem;
+}
+
+.portal-attachment-folder__files[hidden] {
+  display: none;
 }
 
 .portal-case-files__panel:not([hidden]) {

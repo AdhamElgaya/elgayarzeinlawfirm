@@ -1179,7 +1179,8 @@ const PortalDash = (() => {
       data-original-name="${Portal.escapeHtml(item.originalName || "")}"
       data-mime-type="${Portal.escapeHtml(item.mimeType || "")}"
       data-size="${item.size ?? ""}"
-      data-url="${Portal.escapeHtml(item.url || "")}">
+      data-url="${Portal.escapeHtml(item.url || "")}"
+      data-folder="${Portal.escapeHtml(item.folder || "")}">
       ${nameField}
       <div class="portal-attachment-saved-actions">
         <button type="button" class="portal-detail-icon portal-file-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-label="إجراءات ${Portal.escapeHtml(label)}">
@@ -1216,10 +1217,40 @@ const PortalDash = (() => {
     </div>`;
   }
 
+  function caseAttachmentListHtml(items = [], canDelete = false, canRename = false) {
+    if (!items.length) return `<p class="portal-detail-empty">لا توجد مرفقات.</p>`;
+    const loose = [];
+    const folders = new Map();
+    for (const item of items) {
+      const folder = String(item.folder || "").trim();
+      if (!folder) loose.push(item);
+      else {
+        if (!folders.has(folder)) folders.set(folder, []);
+        folders.get(folder).push(item);
+      }
+    }
+    const folderHtml = [...folders.entries()]
+      .map(([name, files]) => {
+        const rows = files.map((item) => savedAttachmentRow(item, canDelete, canRename)).join("");
+        return `<div class="portal-attachment-folder" data-folder="${Portal.escapeHtml(name)}">
+          <button type="button" class="portal-attachment-folder__toggle" aria-expanded="false">
+            <svg class="portal-case-files__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg class="portal-attachment-folder__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7.5h6l2 2H21v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-11.5z" stroke-linejoin="round"/></svg>
+            <span>${Portal.escapeHtml(name)}</span>
+            <span dir="ltr">${files.length}</span>
+          </button>
+          <div class="portal-attachment-folder__files" hidden>${rows}</div>
+        </div>`;
+      })
+      .join("");
+    const looseHtml = loose.map((item) => savedAttachmentRow(item, canDelete, canRename)).join("");
+    return folderHtml + looseHtml;
+  }
+
   function renderCaseAttachments(attachments = [], canDelete = isAdminUser) {
     const list = document.getElementById("caseAttachmentsList");
     if (!list) return;
-    list.innerHTML = attachments.map((item) => savedAttachmentRow(item, canDelete, isAdminOnly)).join("");
+    list.innerHTML = caseAttachmentListHtml(attachments, canDelete, isAdminOnly);
     refreshCaseAttachmentCount();
   }
 
@@ -1478,17 +1509,13 @@ const PortalDash = (() => {
               </button>
               ${
                 canEdit && canManageLibrary
-                  ? `<button type="button" class="portal-detail-icon" id="addAttachmentBtn" title="إضافة مرفق" aria-label="إضافة مرفق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg></button>`
+                  ? `<button type="button" class="portal-detail-icon" id="addAttachmentBtn" title="إضافة مجلد" aria-label="إضافة مجلد"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg></button>`
                   : ""
               }
             </div>
             <div id="caseFilesPanel" class="portal-case-files__panel" hidden>
               <div id="caseAttachmentsList" class="portal-attachments">
-                ${
-                  savedAttachments.length
-                    ? savedAttachments.map((item) => savedAttachmentRow(item, canDeleteAttachments, canDeleteAttachments)).join("")
-                    : `<p class="portal-detail-empty">لا توجد مرفقات.</p>`
-                }
+                ${caseAttachmentListHtml(savedAttachments, canDeleteAttachments, canDeleteAttachments)}
               </div>
             </div>
           </div>
@@ -1822,6 +1849,7 @@ const PortalDash = (() => {
           if (row.dataset.size) item.size = Number(row.dataset.size);
         }
         if (row.dataset.url) item.url = row.dataset.url;
+        if (row.dataset.folder) item.folder = row.dataset.folder;
         attachments.push(item);
         continue;
       }
@@ -3000,6 +3028,115 @@ const PortalDash = (() => {
       if (event.key === "Escape") closeFileMenus();
     });
 
+    const FOLDER_FILE_EXT = new Set(["pdf", "doc", "docx", "png", "jpg", "jpeg", "gif", "webp"]);
+
+    function folderUploadKind(file) {
+      const name = String(file?.name || file?.webkitRelativePath || "").toLowerCase();
+      if (
+        Portal.isBlockedUploadFile?.(file) ||
+        name.endsWith(".zip") ||
+        name.endsWith(".zipx") ||
+        name.includes(".zip.")
+      ) {
+        return "zip";
+      }
+      const ext = name.split(".").pop();
+      return FOLDER_FILE_EXT.has(ext) ? "ok" : "skip";
+    }
+
+    async function uploadCaseFolder(fileList) {
+      const files = [...fileList];
+      if (!files.length) return;
+      const folderName = String(files[0].webkitRelativePath || "")
+        .split(/[/\\]/)[0]
+        .trim();
+      if (!folderName) {
+        Portal.showToast("اختر مجلداً.", "error");
+        return;
+      }
+      const accepted = [];
+      let zips = 0;
+      let skipped = 0;
+      for (const file of files) {
+        const kind = folderUploadKind(file);
+        if (kind === "zip") zips += 1;
+        else if (kind === "ok") accepted.push(file);
+        else skipped += 1;
+      }
+      if (!accepted.length) {
+        Portal.showToast(
+          zips ? Portal.ZIP_REJECT_MESSAGE || "لا يمكن رفع ملفات ZIP." : "المجلد لا يحتوي على PDF أو Word أو صور.",
+          "error"
+        );
+        return;
+      }
+      const caseId = caseDetailRoot()?.querySelector("[data-case-id]")?.dataset.caseId;
+      if (!caseId) return;
+      const addBtn = document.getElementById("addAttachmentBtn");
+      if (addBtn) addBtn.disabled = true;
+      openCaseFilesPanel();
+      const uploaded = [];
+      try {
+        for (const file of accepted) {
+          const fd = new FormData();
+          fd.append("label", file.name);
+          fd.append("file", file);
+          const data = await Portal.upload(`/dashboard/cases/${caseId}/attachments`, fd);
+          if (data?.attachment) {
+            uploaded.push({
+              ...data.attachment,
+              folder: folderName,
+              label: data.attachment.label || file.name,
+            });
+          }
+        }
+      } catch (error) {
+        Portal.showToast(error.message, "error");
+      } finally {
+        if (addBtn) addBtn.disabled = false;
+      }
+      if (!uploaded.length) return;
+      const list = document.getElementById("caseAttachmentsList");
+      if (!list) return;
+      list.querySelector(".portal-detail-empty")?.remove();
+      let block = [...list.querySelectorAll(".portal-attachment-folder")].find((el) => el.dataset.folder === folderName);
+      if (!block) {
+        const holder = document.createElement("div");
+        holder.innerHTML = caseAttachmentListHtml(uploaded, isAdminOnly, isAdminOnly);
+        block = holder.firstElementChild;
+        list.prepend(block);
+      } else {
+        const filesEl = block.querySelector(".portal-attachment-folder__files");
+        filesEl?.insertAdjacentHTML(
+          "beforeend",
+          uploaded.map((item) => savedAttachmentRow(item, isAdminOnly, isAdminOnly)).join("")
+        );
+        const count = block.querySelector(".portal-attachment-folder__toggle span[dir='ltr']");
+        if (count) count.textContent = String(block.querySelectorAll(".portal-attachment-row").length);
+      }
+      const toggle = block?.querySelector(".portal-attachment-folder__toggle");
+      const panel = block?.querySelector(".portal-attachment-folder__files");
+      if (toggle) toggle.setAttribute("aria-expanded", "true");
+      if (panel) panel.hidden = false;
+      refreshCaseAttachmentCount();
+      const saved = await saveCaseDetail(caseId, { quiet: true, skipAttachmentRender: true });
+      if (!saved) return;
+      const notes = [];
+      if (zips) notes.push("تم تجاهل ملفات ZIP");
+      if (skipped) notes.push("تم تجاهل الملفات غير المسموحة");
+      Portal.showToast(notes.length ? `تم رفع المجلد. ${notes.join(". ")}.` : "تم رفع المجلد.", "success");
+    }
+
+    const folderInput = document.getElementById("caseFolderInput");
+    if (folderInput && !folderInput.dataset.bound) {
+      folderInput.dataset.bound = "1";
+      folderInput.addEventListener("change", () => {
+        const picked = [...(folderInput.files || [])];
+        folderInput.value = "";
+        if (picked.length) uploadCaseFolder(picked);
+      });
+    }
+
     document.body.addEventListener("click", async (event) => {
       const fileMenuBtn = event.target.closest(".portal-file-menu-btn");
       if (fileMenuBtn) {
@@ -3054,12 +3191,18 @@ const PortalDash = (() => {
         return;
       }
 
+      const folderToggle = event.target.closest(".portal-attachment-folder__toggle");
+      if (folderToggle) {
+        const panel = folderToggle.parentElement?.querySelector(".portal-attachment-folder__files");
+        const open = folderToggle.getAttribute("aria-expanded") !== "true";
+        folderToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        if (panel) panel.hidden = !open;
+        return;
+      }
+
       if (event.target.closest("#addAttachmentBtn")) {
         openCaseFilesPanel();
-        const list = document.getElementById("caseAttachmentsList");
-        const sectionId = caseDetailRoot()?.querySelector("[data-case-id]")?.dataset.sectionId || "";
-        if (list) list.dataset.sectionId = sectionId;
-        openLibraryPicker(list, sectionId);
+        document.getElementById("caseFolderInput")?.click();
         return;
       }
 
@@ -3068,7 +3211,9 @@ const PortalDash = (() => {
         const row = attachmentRemove.closest(".portal-attachment-row");
         const isSaved = row?.classList.contains("portal-attachment-row--saved");
         if (isSaved && !isAdminOnly) return;
+        const folder = row?.closest(".portal-attachment-folder");
         row?.remove();
+        if (folder && !folder.querySelector(".portal-attachment-row")) folder.remove();
         refreshCaseAttachmentCount();
         if (isSaved) {
           const caseId = caseDetailRoot()?.querySelector("[data-case-id]")?.dataset.caseId;

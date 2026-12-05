@@ -89,6 +89,7 @@ export function mergeAttachment(incoming, existing) {
     mimeType: existing?.mimeType || incoming?.mimeType,
     size: existing?.size ?? incoming?.size,
     url: existing?.url || incoming?.url,
+    folder: attachmentFolderName(incoming?.folder || existing?.folder),
   };
   return normalizeAttachment(next);
 }
@@ -106,11 +107,21 @@ export function safeAttachmentUrl(raw) {
   }
 }
 
+export function attachmentFolderName(value) {
+  const name = String(value || "")
+    .trim()
+    .replace(/[\\/]/g, "")
+    .slice(0, 120);
+  return name;
+}
+
 export function normalizeAttachment(item) {
   const normalized = {
     id: String(item?.id || "").trim(),
     label: String(item?.label || "").trim(),
   };
+  const folder = attachmentFolderName(item?.folder);
+  if (folder) normalized.folder = folder;
 
   if (item?.filename) {
     const raw = String(item.filename).trim().replace(/^\/+/, "");

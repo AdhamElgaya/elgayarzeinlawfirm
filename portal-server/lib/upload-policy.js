@@ -90,7 +90,10 @@ export function peekUploadBytes(file) {
 }
 
 export function isZipUpload(originalName, mimeType, bytes) {
-  return isZipName(originalName) || isZipMime(mimeType) || isZipBytes(bytes);
+  if (isZipName(originalName) || isZipMime(mimeType)) return true;
+  const ext = path.extname(String(originalName || "")).toLowerCase();
+  if (ext === ".doc" || ext === ".docx") return false;
+  return isZipBytes(bytes);
 }
 
 export function assertAllowedUpload(originalName, mimeType, bytes) {
