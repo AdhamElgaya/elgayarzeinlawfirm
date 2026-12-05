@@ -38,10 +38,13 @@ html[data-theme="light"] body {
 
 html[data-theme="light"] *::-webkit-scrollbar-track {
   background: #efe8dc;
-  border-inline-start: 1px solid rgba(200, 146, 46, 0.22);
+  border-inline-start: 0;
 }
 
-html[data-theme="light"] *::-webkit-scrollbar-thumb {
+html[data-theme="light"] *::-webkit-scrollbar-thumb,
+html[data-theme="light"] *::-webkit-scrollbar-thumb:hover,
+html[data-theme="light"] *::-webkit-scrollbar-thumb:active {
+  background: #6e4e16;
   border-color: #efe8dc;
 }
 
@@ -52,7 +55,7 @@ html[data-theme="light"] *::-webkit-scrollbar-corner {
 @supports (-moz-appearance: none) {
   html[data-theme="light"],
   html[data-theme="light"] * {
-    scrollbar-color: var(--gold) #efe8dc;
+    scrollbar-color: #6e4e16 #efe8dc;
   }
 }
 
@@ -112,7 +115,7 @@ html[data-theme="light"] *::-webkit-scrollbar-corner {
 
   html[data-theme="light"],
   html[data-theme="light"] * {
-    scrollbar-color: var(--gold) #efe8dc;
+    scrollbar-color: #6e4e16 #efe8dc;
   }
 }
 
