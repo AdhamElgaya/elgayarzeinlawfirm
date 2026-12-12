@@ -2421,6 +2421,10 @@ html[data-theme="light"] .portal-case-sheet select.portal-case-inline {
   border-radius: 0.65rem;
 }
 
+.portal-case-sheet .portal-case-remarks {
+  min-height: 8rem;
+}
+
 .portal-notes-split {
   display: grid;
   grid-template-columns: minmax(8.75rem, 30%) minmax(0, 1fr);

@@ -718,10 +718,17 @@ const SectionPage = (() => {
       <h3 class="portal-detail-subtitle">مستجدات القضيه</h3>
       ${(() => {
         const text = String(item.notes || "");
-        const match = text.match(/^تاريخ الجلسه: ([\s\S]*?)\n---\n([\s\S]*)$/);
+        const remarksMatch = text.match(/^ملاحظات القضيه: ([\s\S]*?)\n===\n?([\s\S]*)$/);
+        const remarks = remarksMatch ? remarksMatch[1] : "";
+        const rest = remarksMatch ? remarksMatch[2] : text;
+        const match = rest.match(/^تاريخ الجلسه: ([\s\S]*?)\n---\n([\s\S]*)$/);
         const sessionDate = match ? match[1] : "";
-        const decision = match ? match[2] : text;
-        return `<div class="portal-notes-split">
+        const decision = match ? match[2] : rest;
+        return `${
+          remarks
+            ? `<h3 class="portal-detail-subtitle">ملاحظات القضيه</h3><p class="portal-detail-text">${Portal.escapeHtml(remarks)}</p>`
+            : ""
+        }<div class="portal-notes-split">
           <div><span class="portal-notes-split__label">تاريخ الجلسه</span><p class="portal-detail-text">${sessionDate ? Portal.escapeHtml(sessionDate) : "—"}</p></div>
           <div><span class="portal-notes-split__label">القرار</span><p class="portal-detail-text">${decision ? Portal.escapeHtml(decision) : "لا توجد مستجدات."}</p></div>
         </div>`;

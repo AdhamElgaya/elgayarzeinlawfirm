@@ -1474,16 +1474,6 @@ const PortalDash = (() => {
       const canManageLibrary = isAdminUser || isSectionManager;
       const canEditCaseInfo = (isAdminOnly || isSectionManager) && c.status !== "archived";
       const canArchiveCase = isAdminUser && c.status !== "archived";
-      const latest = c.latest_task;
-      const latestHtml = latest
-        ? `<div class="portal-detail-situation portal-detail-situation--${
-            latest.status === "done" ? "done" : latest.status === "missed" ? "missed" : "open"
-          }">
-            <strong>الوضع الحالي (آخر مهمة)</strong>
-            <p>${Portal.escapeHtml(latest.title)} — ${Portal.statusLabel(latest.status)}</p>
-            ${latest.due_at ? `<span class="portal-list-item__meta">مستحق: ${Portal.formatTaskDue(latest.due_at)}</span>` : ""}
-          </div>`
-        : `<p class="portal-detail-empty">لا توجد مهام بعد لهذه القضية.</p>`;
       const attachments = c.attachments || [];
       const savedAttachments = attachments.filter(isSavedAttachment);
       const inlineMode =
@@ -1511,8 +1501,8 @@ const PortalDash = (() => {
             </div>
           </div>
           ${caseFactRows(c, inlineMode)}
-          <h3 class="portal-detail-subtitle">الوضع الحالي</h3>
-          ${latestHtml}
+          <h3 class="portal-detail-subtitle">ملاحظات القضيه</h3>
+          ${caseRemarksField(c, canEdit)}
           <h3 class="portal-detail-subtitle">مستجدات القضيه</h3>
           ${caseNotesFields(c, canEdit)}
           <div class="portal-case-files">
@@ -1969,16 +1959,25 @@ const PortalDash = (() => {
 
   function splitStoredNotes(notes) {
     const text = String(notes || "");
-    const match = text.match(/^تاريخ الجلسه: ([\s\S]*?)\n---\n([\s\S]*)$/);
-    if (!match) return { sessionDate: "", decision: text };
-    return { sessionDate: match[1], decision: match[2] };
+    let remarks = "";
+    let rest = text;
+    const remarksMatch = text.match(/^ملاحظات القضيه: ([\s\S]*?)\n===\n?([\s\S]*)$/);
+    if (remarksMatch) {
+      remarks = remarksMatch[1];
+      rest = remarksMatch[2];
+    }
+    const match = rest.match(/^تاريخ الجلسه: ([\s\S]*?)\n---\n([\s\S]*)$/);
+    if (!match) return { remarks, sessionDate: "", decision: rest };
+    return { remarks, sessionDate: match[1], decision: match[2] };
   }
 
-  function joinStoredNotes(sessionDate, decision) {
+  function joinStoredNotes(sessionDate, decision, remarks) {
     const date = String(sessionDate || "").trim();
     const body = String(decision ?? "");
-    if (!date) return body;
-    return `تاريخ الجلسه: ${date}\n---\n${body}`;
+    const memo = String(remarks || "").trim();
+    const updates = date ? `تاريخ الجلسه: ${date}\n---\n${body}` : body;
+    if (!memo) return updates;
+    return `ملاحظات القضيه: ${memo}\n===\n${updates}`;
   }
 
   function formatSessionDate(value) {
@@ -1988,6 +1987,14 @@ const PortalDash = (() => {
     const date = new Date(year, month - 1, day);
     if (Number.isNaN(date.getTime())) return text;
     return date.toLocaleDateString("ar-EG");
+  }
+
+  function caseRemarksField(c, canEdit) {
+    const stored = splitStoredNotes(c?.notes);
+    if (!canEdit) {
+      return `<p class="portal-detail-text">${stored.remarks ? Portal.escapeHtml(stored.remarks) : "لا توجد ملاحظات."}</p>`;
+    }
+    return `<textarea id="caseRemarksInput" class="portal-detail-notes portal-case-remarks" rows="4" placeholder="أضف ملاحظات القضيه...">${Portal.escapeHtml(stored.remarks)}</textarea>`;
   }
 
   function caseNotesFields(c, canEdit) {
@@ -2019,14 +2026,16 @@ const PortalDash = (() => {
   function bindCaseNotesAutosave(root) {
     const notes = root.querySelector("#caseNotesInput");
     const sessionDate = root.querySelector("#caseSessionDateInput");
+    const remarks = root.querySelector("#caseRemarksInput");
     const caseId = root.querySelector("[data-case-id]")?.dataset.caseId;
-    if ((!notes && !sessionDate) || !caseId) return;
+    if ((!notes && !sessionDate && !remarks) || !caseId) return;
     const schedule = () => {
       window.clearTimeout(caseNotesTimer);
       caseNotesTimer = window.setTimeout(() => queueCaseSave(caseId), 700);
     };
     notes?.addEventListener("input", schedule);
     sessionDate?.addEventListener("input", schedule);
+    remarks?.addEventListener("input", schedule);
   }
 
   function bindCaseInlineAutosave(root) {
@@ -2112,7 +2121,8 @@ const PortalDash = (() => {
     Portal.hideAlert(alertEl);
     const notes = joinStoredNotes(
       document.getElementById("caseSessionDateInput")?.value || "",
-      document.getElementById("caseNotesInput")?.value || ""
+      document.getElementById("caseNotesInput")?.value || "",
+      document.getElementById("caseRemarksInput")?.value || ""
     );
 
     if (saveBtn) {
