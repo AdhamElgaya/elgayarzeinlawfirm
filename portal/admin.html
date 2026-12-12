@@ -270,10 +270,14 @@
       let usersCache = [];
       let sectionsCache = [];
 
-      function sectionOptionsHtml(selectedId = "") {
+      function sectionOptionsHtml(selectedId = "", { openOnly = false } = {}) {
+        const emptyLabel = openOnly ? "بدون قسم" : "اختر القسم";
+        const sections = openOnly
+          ? sectionsCache.filter((section) => !section.manager?.id || section.id === selectedId)
+          : sectionsCache;
         return (
-          '<option value="">اختر القسم</option>' +
-          sectionsCache
+          `<option value="">${emptyLabel}</option>` +
+          sections
             .map((section) => {
               const selected = section.id === selectedId ? " selected" : "";
               return `<option value="${Portal.escapeHtml(section.id)}"${selected}>${Portal.escapeHtml(section.name)}</option>`;
@@ -283,8 +287,13 @@
       }
 
       function userPlaceHtml(user) {
-        if (user?.role === "admin" || user?.role === "assistant") {
+        if (user?.role === "assistant") {
           return `<span class="portal-user-item__place">بدون قسم</span>`;
+        }
+        if (user?.role === "admin") {
+          return user.section_name
+            ? `<span class="portal-user-item__place">مدير القسم: ${Portal.escapeHtml(user.section_name)}</span>`
+            : `<span class="portal-user-item__place">بدون قسم</span>`;
         }
         if (user?.role === "section_manager") {
           return `<span class="portal-user-item__place">القسم: ${Portal.escapeHtml(user.section_name || "غير معيّن")}</span>`;
@@ -330,10 +339,26 @@
         }
       }
 
+      function setSectionHint(field, text) {
+        const hint = field?.querySelector(".portal-field-hint");
+        if (hint) hint.textContent = text;
+      }
+
       function syncCreateUserSection() {
-        const isLawyer = createUserRole?.value === "lawyer";
-        if (createUserSectionField) createUserSectionField.hidden = !isLawyer;
-        if (createUserSectionSelect) createUserSectionSelect.required = Boolean(isLawyer);
+        const role = createUserRole?.value;
+        const isLawyer = role === "lawyer";
+        const isAdmin = role === "admin";
+        if (createUserSectionField) createUserSectionField.hidden = !isLawyer && !isAdmin;
+        if (createUserSectionSelect) {
+          createUserSectionSelect.required = Boolean(isLawyer);
+          createUserSectionSelect.innerHTML = isAdmin ? sectionOptionsHtml("", { openOnly: true }) : sectionOptionsHtml();
+        }
+        setSectionHint(
+          createUserSectionField,
+          isAdmin
+            ? "اختياري. تعيين حساب المدير مديراً لهذا القسم الرئيسي."
+            : "يُعيَّن المحامي إلى القسم الرئيسي الآن، ثم يضعه مدير ذلك القسم في قسم فرعي."
+        );
       }
 
       async function loadSectionOptions() {
@@ -395,11 +420,23 @@
         document.getElementById("editUserUsername").value = user.username;
         document.getElementById("editUserRole").textContent = Portal.roleLabel(user.role);
         const isLawyer = user.role === "lawyer";
-        if (editUserSectionField) editUserSectionField.hidden = !isLawyer;
+        const isAdmin = user.role === "admin";
+        if (editUserSectionField) editUserSectionField.hidden = !isLawyer && !isAdmin;
         if (editUserSectionSelect) {
-          editUserSectionSelect.innerHTML = sectionOptionsHtml(user.section_id || "");
+          editUserSectionSelect.innerHTML = isAdmin
+            ? sectionOptionsHtml(user.section_id || "", { openOnly: true })
+            : sectionOptionsHtml(user.section_id || "");
           editUserSectionSelect.required = isLawyer;
+          editUserSectionSelect.disabled = Boolean(isAdmin && user.section_id);
         }
+        setSectionHint(
+          editUserSectionField,
+          isAdmin
+            ? user.section_id
+              ? "هذا الحساب مدير للقسم، والتعيين لا يتغير بعد حفظه."
+              : "يمكن تعيين حساب المدير مديراً لهذا القسم الرئيسي."
+            : "نقل المحامي إلى قسم آخر يلغى تعيينه من الأقسام الفرعية لمديره السابق."
+        );
         const isSelf = user.id === currentAdminId;
         document.querySelector("#editUserDialog h2").textContent = isSelf
           ? "تعديل حسابك"
@@ -434,7 +471,7 @@
             username: fd.get("username"),
           };
           const user = usersCache.find((item) => item.id === userId);
-          if (user?.role === "lawyer") {
+          if (user?.role === "lawyer" || (user?.role === "admin" && !user.section_id)) {
             body.section_id = fd.get("section_id");
           }
           const password = String(fd.get("password") || "");
@@ -519,7 +556,7 @@
               role: fd.get("role"),
               password: fd.get("password"),
               confirmPassword: fd.get("confirmPassword"),
-              section_id: fd.get("role") === "lawyer" ? fd.get("section_id") : "",
+              section_id: fd.get("role") === "lawyer" || fd.get("role") === "admin" ? fd.get("section_id") : "",
             }),
           });
           createUserDialog?.close();

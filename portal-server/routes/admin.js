@@ -26,6 +26,7 @@ import { requireAuth, requireAdmin, requireAdminOrAssistant, requireCanDelete } 
 import { passwordActionLimiter } from "../lib/rate-limits.js";
 import {
   VALID_SECTION_IDS,
+  appointSectionManager,
   getManagedSection,
   getSection,
   getUserMembership,
@@ -101,10 +102,11 @@ router.use(requireAuth);
 async function withPlacement(user) {
   if (!user) return user;
   if (user.role === "admin" || user.role === "assistant") {
+    const managed = user.role === "admin" ? await getManagedSection(user.id) : null;
     return {
       ...user,
-      section_id: null,
-      section_name: null,
+      section_id: managed?.id || null,
+      section_name: managed?.name || null,
       subsection_id: null,
       subsection_name: null,
     };
@@ -165,9 +167,14 @@ router.post("/users", requireAdminOrAssistant, async (req, res) => {
     return res.status(400).json({ error: "Invalid role." });
   }
 
-  const sectionId = role === "lawyer" ? String(req.body?.section_id || "").trim() : "";
+  const requestedSectionId = String(req.body?.section_id || "").trim();
+  const sectionId = role === "lawyer" ? requestedSectionId : "";
+  const adminSectionId = role === "admin" ? requestedSectionId : "";
   if (role === "lawyer" && !VALID_SECTION_IDS.includes(sectionId)) {
     return res.status(400).json({ error: "يجب تعيين المحامي إلى أحد الأقسام الأربعة." });
+  }
+  if (adminSectionId && !VALID_SECTION_IDS.includes(adminSectionId)) {
+    return res.status(400).json({ error: "القسم غير صالح." });
   }
 
   const existing = await db.prepare(`SELECT id FROM users WHERE username = ?`).get(username);
@@ -190,12 +197,21 @@ router.post("/users", requireAdminOrAssistant, async (req, res) => {
     await db.prepare(`INSERT INTO section_members (section_id, user_id) VALUES (?, ?)`).run(sectionId, userId);
   }
 
+  if (adminSectionId) {
+    try {
+      await appointSectionManager(adminSectionId, userId);
+    } catch (error) {
+      await db.prepare(`DELETE FROM users WHERE id = ?`).run(userId);
+      return res.status(error.statusCode || 500).json({ error: error.message || "تعذر تعيين مدير القسم." });
+    }
+  }
+
   await writeAudit({
     userId: req.user.id,
     action: "user_created",
     entityType: "user",
     entityId: userId,
-    metadata: { username, role, section_id: sectionId || null },
+    metadata: { username, role, section_id: sectionId || adminSectionId || null },
     ip: req.ip,
   });
 
@@ -254,6 +270,7 @@ router.patch("/users/:id", requireAdminOrAssistant, passwordActionLimiter, async
 
   let sectionChanged = false;
   let previousSectionId = null;
+  let managerAssigned = false;
   if (user.role === "lawyer") {
     const sectionId = String(req.body?.section_id || "").trim();
     if (!VALID_SECTION_IDS.includes(sectionId)) {
@@ -262,6 +279,20 @@ router.patch("/users/:id", requireAdminOrAssistant, passwordActionLimiter, async
     const moved = await moveLawyerToSection(userId, sectionId);
     sectionChanged = moved.changed;
     previousSectionId = moved.previous_section_id;
+  }
+  if (user.role === "admin") {
+    const sectionId = String(req.body?.section_id || "").trim();
+    if (sectionId) {
+      if (!VALID_SECTION_IDS.includes(sectionId)) {
+        return res.status(400).json({ error: "القسم غير صالح." });
+      }
+      try {
+        const appointed = await appointSectionManager(sectionId, userId);
+        managerAssigned = appointed.changed;
+      } catch (error) {
+        return res.status(error.statusCode || 500).json({ error: error.message || "تعذر تعيين مدير القسم." });
+      }
+    }
   }
 
   await writeAudit({
@@ -289,9 +320,11 @@ router.patch("/users/:id", requireAdminOrAssistant, passwordActionLimiter, async
     user: await withPlacement(updated),
     message: passwordReset
       ? "تم تحديث الحساب وتعيين كلمة مرور جديدة. يجب تسجيل الدخول بها."
-      : sectionChanged
-        ? "تم تحديث الحساب ونقل المحامي إلى القسم الجديد."
-        : "تم تحديث الحساب.",
+      : managerAssigned
+        ? "تم تحديث الحساب وتعيينه مديراً للقسم."
+        : sectionChanged
+          ? "تم تحديث الحساب ونقل المحامي إلى القسم الجديد."
+          : "تم تحديث الحساب.",
   });
 });
 

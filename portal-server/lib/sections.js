@@ -445,3 +445,65 @@ export async function demoteManagerIfUnassigned(userId) {
     await db.prepare(`UPDATE users SET role = ? WHERE id = ?`).run("lawyer", userId);
   }
 }
+
+export async function appointSectionManager(sectionId, managerId) {
+  if (!VALID_SECTION_IDS.includes(sectionId)) {
+    const error = new Error("القسم غير صالح.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const section = await getSection(sectionId);
+  if (!section) {
+    const error = new Error("القسم غير موجود.");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const nextManagerId = String(managerId || "").trim();
+  if (!nextManagerId) {
+    const error = new Error("يجب اختيار مدير القسم.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (section.manager_id === nextManagerId) {
+    return { section, changed: false, previous_manager_id: section.manager_id };
+  }
+
+  if (section.manager_id) {
+    const error = new Error("لا يمكن تغيير مدير القسم بعد تعيينه.");
+    error.statusCode = 409;
+    throw error;
+  }
+
+  const manager = await getActiveUser(nextManagerId);
+  if (!manager || !["lawyer", "section_manager", "admin"].includes(manager.role)) {
+    const error = new Error("يجب اختيار المدير أو محامٍ أو مدير قسم نشط.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const otherManaged = await getManagedSection(nextManagerId);
+  if (otherManaged && otherManaged.id !== sectionId) {
+    const error = new Error("هذا المستخدم يدير قسماً آخر بالفعل.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const memberSectionId = await getUserSectionId(nextManagerId);
+  if (memberSectionId && memberSectionId !== sectionId) {
+    await db.prepare(`DELETE FROM section_members WHERE user_id = ?`).run(nextManagerId);
+  }
+
+  await db.prepare(`UPDATE sections SET manager_id = ? WHERE id = ?`).run(nextManagerId, sectionId);
+  if (manager.role === "lawyer") {
+    await db.prepare(`UPDATE users SET role = ? WHERE id = ?`).run("section_manager", nextManagerId);
+  }
+
+  return {
+    section: await getSection(sectionId),
+    changed: true,
+    previous_manager_id: null,
+  };
+}

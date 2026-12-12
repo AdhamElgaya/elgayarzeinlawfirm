@@ -6,6 +6,7 @@ import {
   VALID_SECTION_IDS,
   attachTaskWaiting,
   canViewSection,
+  appointSectionManager,
   getActiveUser,
   getManagedSection,
   getSection,
@@ -108,7 +109,15 @@ async function listManagerCandidates() {
   const users = await db
     .prepare(`SELECT id, username, name, role, status, created_at FROM users ORDER BY created_at DESC`)
     .all();
-  return users.filter((user) => user.status === "active" && ["lawyer", "section_manager"].includes(user.role));
+  const eligible = users.filter(
+    (user) => user.status === "active" && ["lawyer", "section_manager", "admin"].includes(user.role)
+  );
+  const available = [];
+  for (const user of eligible) {
+    const managed = await getManagedSection(user.id);
+    if (!managed) available.push(user);
+  }
+  return available;
 }
 
 async function listLawyerCandidates() {
@@ -262,55 +271,27 @@ router.patch("/:id/manager", async (req, res) => {
     return res.status(400).json({ error: "القسم غير صالح." });
   }
 
-  const section = await getSection(sectionId);
-  if (!section) {
-    return res.status(404).json({ error: "القسم غير موجود." });
-  }
-
   const managerId = String(req.body?.manager_id || "").trim();
-  const previousManagerId = section.manager_id || null;
 
-  if (previousManagerId) {
-    return res.status(409).json({ error: "لا يمكن تغيير مدير القسم بعد تعيينه." });
+  try {
+    const result = await appointSectionManager(sectionId, managerId);
+    await writeAudit({
+      userId: req.user.id,
+      action: "section_manager_set",
+      entityType: "section",
+      entityId: sectionId,
+      metadata: { manager_id: managerId, previous_manager_id: result.previous_manager_id },
+      ip: req.ip,
+    });
+    res.json({
+      section: { ...(await enrichSection(result.section)), can_edit: true },
+      message: "تم تعيين مدير القسم.",
+    });
+  } catch (error) {
+    const status = error.statusCode || 500;
+    if (status >= 500) console.error("[portal] set section manager:", error);
+    res.status(status).json({ error: error.message || "تعذر تعيين مدير القسم." });
   }
-
-  if (!managerId) {
-    return res.status(400).json({ error: "يجب اختيار مدير القسم." });
-  }
-
-  const manager = await getActiveUser(managerId);
-  if (!manager || !["lawyer", "section_manager"].includes(manager.role)) {
-    return res.status(400).json({ error: "يجب اختيار محامٍ أو مدير قسم نشط." });
-  }
-
-  const otherManaged = await getManagedSection(managerId);
-  if (otherManaged && otherManaged.id !== sectionId) {
-    return res.status(400).json({ error: "هذا المستخدم يدير قسماً آخر بالفعل." });
-  }
-
-  const memberSectionId = await getUserSectionId(managerId);
-  if (memberSectionId && memberSectionId !== sectionId) {
-    await db.prepare(`DELETE FROM section_members WHERE user_id = ?`).run(managerId);
-  }
-
-  await db.prepare(`UPDATE sections SET manager_id = ? WHERE id = ?`).run(managerId, sectionId);
-  if (manager.role !== "section_manager") {
-    await db.prepare(`UPDATE users SET role = ? WHERE id = ?`).run("section_manager", managerId);
-  }
-  await writeAudit({
-    userId: req.user.id,
-    action: "section_manager_set",
-    entityType: "section",
-    entityId: sectionId,
-    metadata: { manager_id: managerId, previous_manager_id: previousManagerId },
-    ip: req.ip,
-  });
-
-  const updated = await getSection(sectionId);
-  res.json({
-    section: { ...(await enrichSection(updated)), can_edit: true },
-    message: "تم تعيين مدير القسم.",
-  });
 });
 
 router.patch("/:id/subsections/:subsectionId/lead", async (req, res) => {
