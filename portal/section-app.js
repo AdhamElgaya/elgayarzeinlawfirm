@@ -19,6 +19,7 @@ const SectionPage = (() => {
   let loadedBoxes = new Set();
   let loadingBox = "";
   let caseWindow = 20;
+  let caseListObserver = null;
   const CASE_PAGE = 20;
   let selectedId = "";
   let openSubsectionId = "";
@@ -361,7 +362,7 @@ const SectionPage = (() => {
       : `<tr class="portal-section-board__empty"><td colspan="${cols}">${emptyMessage}</td></tr>`;
     const more =
       rows.length > visible.length
-        ? `<div class="portal-load-more"><button type="button" class="portal-btn-ghost" id="loadMoreCases">تحميل المزيد</button></div>`
+        ? `<div class="portal-load-more"><button type="button" class="portal-lazy-status" id="loadMoreCases" role="status"><span class="portal-lazy-spinner" aria-hidden="true"></span><span>جاري التحميل...</span></button></div>`
         : "";
     return `<div class="portal-table-wrap">
       <table class="portal-section-table portal-section-table--cases">
@@ -379,12 +380,37 @@ const SectionPage = (() => {
     </div>${more}`;
   }
 
+  function revealMoreCases() {
+    caseListObserver?.disconnect();
+    caseListObserver = null;
+    caseWindow += CASE_PAGE;
+    renderCases();
+    renderCaseDetail();
+  }
+
+  function watchCaseWindow() {
+    caseListObserver?.disconnect();
+    caseListObserver = null;
+    const sentinel = document.getElementById("loadMoreCases");
+    if (!sentinel || !("IntersectionObserver" in window)) return;
+    caseListObserver = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      caseListObserver?.disconnect();
+      caseListObserver = null;
+      window.setTimeout(revealMoreCases, 280);
+    }, { rootMargin: "48px" });
+    caseListObserver.observe(sentinel);
+  }
+
   function renderCases() {
+    caseListObserver?.disconnect();
+    caseListObserver = null;
     if (!casesMount) return;
     renderCasesHeading();
     syncWorkspaceMode();
     if (!hasSubsectionBoxes()) {
       casesMount.innerHTML = casesTableHtml(cases, "لا توجد قضايا في هذا القسم بعد.");
+      watchCaseWindow();
       return;
     }
     if (!openSubsectionId) {
@@ -432,6 +458,7 @@ const SectionPage = (() => {
       box?.rows || [],
       isInboxView() ? "لا توجد قضايا جديدة في الصندوق." : "لا توجد قضايا في هذا القسم الفرعي بعد."
     );
+    watchCaseWindow();
   }
 
   function attachmentHref(item) {
@@ -843,9 +870,7 @@ const SectionPage = (() => {
 
     casesMount?.addEventListener("click", (event) => {
       if (event.target.closest("#loadMoreCases")) {
-        caseWindow += CASE_PAGE;
-        renderCases();
-        renderCaseDetail();
+        revealMoreCases();
         return;
       }
       if (event.target.closest("[data-ss-lead-wrap], [data-ss-assign-wrap], select, label")) return;

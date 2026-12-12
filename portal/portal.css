@@ -3789,9 +3789,57 @@ a.portal-section-board {
 }
 
 .portal-library-sentinel,
-.portal-list-sentinel {
-  height: 1px;
+.portal-list-sentinel,
+.portal-lazy-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 2.4rem;
+  margin: 0.35rem 0 0.15rem;
+  padding: 0.45rem 0.5rem;
   list-style: none;
+  color: var(--gold-soft);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.portal-library-sentinel[hidden],
+.portal-list-sentinel[hidden],
+.portal-lazy-status[hidden] {
+  display: none;
+}
+
+.portal-library-sentinel:not(.is-loading) {
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+button.portal-lazy-status {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.portal-lazy-spinner {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: 0 0 auto;
+  border: 2px solid rgba(200, 146, 46, 0.35);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: portal-lazy-spin 0.7s linear infinite;
+}
+
+@keyframes portal-lazy-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .portal-file-picker {
@@ -4156,9 +4204,57 @@ body.portal-attachments-admin .portal-attachments-table td:nth-child(4) {
 }
 
 .portal-library-sentinel,
-.portal-list-sentinel {
-  height: 1px;
+.portal-list-sentinel,
+.portal-lazy-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 2.4rem;
+  margin: 0.35rem 0 0.15rem;
+  padding: 0.45rem 0.5rem;
   list-style: none;
+  color: var(--gold-soft);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.portal-library-sentinel[hidden],
+.portal-list-sentinel[hidden],
+.portal-lazy-status[hidden] {
+  display: none;
+}
+
+.portal-library-sentinel:not(.is-loading) {
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+button.portal-lazy-status {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.portal-lazy-spinner {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: 0 0 auto;
+  border: 2px solid rgba(200, 146, 46, 0.35);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: portal-lazy-spin 0.7s linear infinite;
+}
+
+@keyframes portal-lazy-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .portal-calendar-layout {

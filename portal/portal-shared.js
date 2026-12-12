@@ -319,19 +319,22 @@ const PortalDash = (() => {
       if (slice.length) listEl.insertAdjacentHTML("beforeend", slice.join(""));
       shown += slice.length;
       if (shown >= itemHtml.length) return;
-      listEl.insertAdjacentHTML("beforeend", `<li class="portal-list-sentinel" aria-hidden="true"></li>`);
+      listEl.insertAdjacentHTML(
+        "beforeend",
+        `<li class="portal-list-sentinel" role="status"><span class="portal-lazy-spinner" aria-hidden="true"></span><span>جاري التحميل...</span></li>`
+      );
       const sentinel = listEl.querySelector(":scope > .portal-list-sentinel");
       if (!sentinel || !("IntersectionObserver" in window)) {
         listEl.insertAdjacentHTML("beforeend", itemHtml.slice(shown).join(""));
         sentinel?.remove();
         return;
       }
-      listObserver = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((entry) => entry.isIntersecting)) paint();
-        },
-        { rootMargin: "280px" }
-      );
+      listObserver = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        listObserver?.disconnect();
+        listObserver = null;
+        window.setTimeout(paint, 280);
+      }, { rootMargin: "48px" });
       listObserver.observe(sentinel);
     };
 
@@ -2303,6 +2306,9 @@ const PortalDash = (() => {
     if (libraryPickerLoading) return;
     if (!reset && libraryPickerTotal && libraryPickerOffset >= libraryPickerTotal) return;
     libraryPickerLoading = true;
+    const started = Date.now();
+    const sentinel = document.getElementById("libraryPickerSentinel");
+    if (sentinel && !reset) sentinel.classList.add("is-loading");
     try {
       const offset = reset ? 0 : libraryPickerOffset;
       const data = await Portal.request(
@@ -2320,10 +2326,16 @@ const PortalDash = (() => {
         }
         libraryPickerOffset = libraryPickerItems.length;
       }
-      const sentinel = document.getElementById("libraryPickerSentinel");
-      if (sentinel) sentinel.hidden = libraryPickerOffset >= libraryPickerTotal;
     } finally {
+      if (!reset) {
+        const wait = 280 - (Date.now() - started);
+        if (wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait));
+      }
       libraryPickerLoading = false;
+      if (sentinel) {
+        sentinel.classList.remove("is-loading");
+        if (libraryPickerTotal) sentinel.hidden = libraryPickerOffset >= libraryPickerTotal;
+      }
     }
   }
 
@@ -3526,7 +3538,7 @@ const PortalDash = (() => {
       return;
     }
     try {
-      const res = await fetch("dialogs.fragment.html?v=34");
+      const res = await fetch("dialogs.fragment.html?v=35");
       if (res.ok) {
         document.body.insertAdjacentHTML("beforeend", await res.text());
         bindDialogRefs();

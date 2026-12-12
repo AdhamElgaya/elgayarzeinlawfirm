@@ -98,13 +98,21 @@ const AttachmentsPage = (() => {
     const html = rowsHtml(reset ? items : newRows);
     if (reset) bodyEl.innerHTML = html;
     else bodyEl.insertAdjacentHTML("beforeend", html);
-    if (sentinel) sentinel.hidden = offset >= total;
+    if (sentinel && reset) {
+      sentinel.classList.remove("is-loading");
+      sentinel.hidden = offset >= total;
+    }
   }
 
   async function loadPage({ reset = false } = {}) {
     if (loading) return;
     if (!reset && total && offset >= total) return;
     loading = true;
+    const started = Date.now();
+    if (sentinel && !reset) {
+      sentinel.hidden = false;
+      sentinel.classList.add("is-loading");
+    }
     try {
       const nextOffset = reset ? 0 : offset;
       const params = new URLSearchParams({
@@ -136,7 +144,15 @@ const AttachmentsPage = (() => {
     } catch (error) {
       Portal.showAlert(alertEl, error.message || "تعذر تحميل المرفقات.");
     } finally {
+      if (!reset) {
+        const wait = 280 - (Date.now() - started);
+        if (wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait));
+      }
       loading = false;
+      if (sentinel) {
+        sentinel.classList.remove("is-loading");
+        if (total) sentinel.hidden = offset >= total;
+      }
     }
   }
 
