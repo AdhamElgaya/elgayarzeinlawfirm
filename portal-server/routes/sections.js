@@ -156,6 +156,46 @@ router.get("/", requireSectionsViewer, async (req, res) => {
   }
 });
 
+async function casesForSubsection(sectionId, subsection) {
+  const caseRows = await listSectionCases(sectionId);
+  const known = new Set(subsectionsFor(sectionId).map((group) => group.id));
+  const filtered = caseRows.filter((row) => {
+    if (subsection === "all") return true;
+    const box = known.has(row.subsection_id) ? row.subsection_id : "uncategorized";
+    return box === subsection;
+  });
+  const cases = [];
+  for (const caseRow of filtered) {
+    const enriched = await enrichCase(caseRow);
+    const taskRows = attachTaskWaiting(await listTasksForCase(caseRow.id));
+    const tasks = await Promise.all(taskRows.map((task) => enrichTask(task)));
+    cases.push({ ...enriched, tasks });
+  }
+  return cases;
+}
+
+router.get("/:id/cases", requireSectionsViewer, async (req, res) => {
+  try {
+    const sectionId = String(req.params.id || "");
+    if (!VALID_SECTION_IDS.includes(sectionId)) {
+      return res.status(400).json({ error: "القسم غير صالح." });
+    }
+    if (!(await canViewSection(req.user, sectionId))) {
+      return res.status(403).json({ error: "غير مصرح." });
+    }
+    const subsection = String(req.query.subsection || "").trim();
+    const known = new Set(subsectionsFor(sectionId).map((group) => group.id));
+    if (subsection !== "all" && subsection !== "uncategorized" && !known.has(subsection)) {
+      return res.status(400).json({ error: "القسم الفرعي غير صالح." });
+    }
+    const cases = await casesForSubsection(sectionId, subsection);
+    res.json({ cases });
+  } catch (error) {
+    console.error("[portal] section cases error:", error);
+    res.status(500).json({ error: "تعذر تحميل القضايا." });
+  }
+});
+
 router.get("/:id", requireSectionsViewer, async (req, res) => {
   try {
     const sectionId = String(req.params.id || "");
@@ -172,13 +212,23 @@ router.get("/:id", requireSectionsViewer, async (req, res) => {
     }
 
     const caseRows = await listSectionCases(sectionId);
-    const cases = [];
-    for (const caseRow of caseRows) {
-      const enriched = await enrichCase(caseRow);
-      const taskRows = attachTaskWaiting(await listTasksForCase(caseRow.id));
-      const tasks = await Promise.all(taskRows.map((task) => enrichTask(task)));
-      cases.push({ ...enriched, tasks });
+    const openTasks = await db
+      .prepare(`SELECT case_id, status FROM tasks WHERE deleted_at IS NULL AND status = 'open'`)
+      .all();
+    const openByCase = new Map();
+    for (const task of openTasks || []) {
+      openByCase.set(task.case_id, (openByCase.get(task.case_id) || 0) + 1);
     }
+    const cases = caseRows.map((caseRow) => ({
+      id: caseRow.id,
+      title: caseRow.title,
+      status: caseRow.status,
+      subsection_id: caseRow.subsection_id || null,
+      case_number: caseRow.case_number || null,
+      opponent_name: caseRow.opponent_name || null,
+      client_id: caseRow.client_id || null,
+      open_tasks: openByCase.get(caseRow.id) || 0,
+    }));
 
     const payload = {
       section: {

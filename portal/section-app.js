@@ -15,6 +15,11 @@ const SectionPage = (() => {
   let section = null;
   let candidates = { managers: [], lawyers: [] };
   let cases = [];
+  let summaries = [];
+  let loadedBoxes = new Set();
+  let loadingBox = "";
+  let caseWindow = 20;
+  const CASE_PAGE = 20;
   let selectedId = "";
   let openSubsectionId = "";
   let previewObjectUrl = null;
@@ -148,15 +153,22 @@ const SectionPage = (() => {
     return Boolean(section?.subsections?.length);
   }
 
+  function rowsFor(boxId) {
+    const source = loadedBoxes.has(boxId) ? cases : summaries;
+    const used = new Set((section?.subsections || []).map((group) => group.id));
+    if (boxId === "all") return source;
+    if (boxId === UNCATEGORIZED_ID) return source.filter((item) => !used.has(item.subsection_id));
+    return source.filter((item) => item.subsection_id === boxId);
+  }
+
   function subsectionBoxes() {
     const groups = section?.subsections || [];
-    const used = new Set(groups.map((group) => group.id));
     const defined = groups.map((group) => ({
       id: group.id,
       name: group.name,
       lead: group.lead || null,
       inbox: false,
-      rows: cases.filter((item) => item.subsection_id === group.id),
+      rows: rowsFor(group.id),
     }));
     return [
       {
@@ -164,10 +176,21 @@ const SectionPage = (() => {
         name: "صندوق القضايا الجديدة",
         lead: null,
         inbox: true,
-        rows: cases.filter((item) => !used.has(item.subsection_id)),
+        rows: rowsFor(UNCATEGORIZED_ID),
       },
       ...defined,
     ];
+  }
+
+  async function ensureBox(boxId) {
+    if (!boxId || loadedBoxes.has(boxId)) return;
+    const data = await Portal.request(
+      `/sections/${encodeURIComponent(sectionId)}/cases?subsection=${encodeURIComponent(boxId)}`
+    );
+    const incoming = data.cases || [];
+    const ids = new Set(incoming.map((item) => item.id));
+    cases = cases.filter((item) => !ids.has(item.id)).concat(incoming);
+    loadedBoxes.add(boxId);
   }
 
   function openBox() {
@@ -206,6 +229,11 @@ const SectionPage = (() => {
     if (!box || box.id === UNCATEGORIZED_ID) return "";
     if (canAssignLeads) return leadSelectHtml(box.id, box.lead?.id || "");
     return leadReadHtml(box.lead);
+  }
+
+  function boxOpenTaskTotal(box) {
+    if (loadedBoxes.has(box.id)) return openTaskCount(box.rows);
+    return box.rows.reduce((sum, item) => sum + Number(item.open_tasks || 0), 0);
   }
 
   function openTaskCount(rows) {
@@ -256,6 +284,7 @@ const SectionPage = (() => {
 
   function setOpenSubsection(id, pushUrl = true) {
     openSubsectionId = id || "";
+    caseWindow = CASE_PAGE;
     if (selectedId) {
       const item = selectedCase();
       if (!item || (openSubsectionId && subsectionOfCase(item) !== openSubsectionId)) {
@@ -326,9 +355,14 @@ const SectionPage = (() => {
   function casesTableHtml(rows, emptyMessage) {
     const showAssign = canAssignLeads && isInboxView();
     const cols = showAssign ? 5 : 4;
-    const body = rows.length
-      ? rows.map(caseRowHtml).join("")
+    const visible = rows.slice(0, caseWindow);
+    const body = visible.length
+      ? visible.map(caseRowHtml).join("")
       : `<tr class="portal-section-board__empty"><td colspan="${cols}">${emptyMessage}</td></tr>`;
+    const more =
+      rows.length > visible.length
+        ? `<div class="portal-load-more"><button type="button" class="portal-btn-ghost" id="loadMoreCases">تحميل المزيد</button></div>`
+        : "";
     return `<div class="portal-table-wrap">
       <table class="portal-section-table portal-section-table--cases">
         <thead>
@@ -342,7 +376,7 @@ const SectionPage = (() => {
         </thead>
         <tbody>${body}</tbody>
       </table>
-    </div>`;
+    </div>${more}`;
   }
 
   function renderCases() {
@@ -356,7 +390,7 @@ const SectionPage = (() => {
     if (!openSubsectionId) {
       casesMount.innerHTML = `<div class="portal-ss-grid">${subsectionBoxes()
         .map((box) => {
-          const openTasks = openTaskCount(box.rows);
+          const openTasks = boxOpenTaskTotal(box);
           return `<div class="portal-ss-card${box.inbox ? " portal-ss-card--inbox" : ""}" data-open-ss="${Portal.escapeHtml(box.id)}" tabindex="0" role="button">
             ${box.inbox ? '<p class="portal-ss-card__tag">وارد</p>' : ""}
             <h3>${Portal.escapeHtml(box.name)}</h3>
@@ -372,6 +406,25 @@ const SectionPage = (() => {
           </div>`;
         })
         .join("")}</div>`;
+      return;
+    }
+    if (!loadedBoxes.has(openSubsectionId)) {
+      casesMount.innerHTML = `<p class="portal-detail-loading">جاري تحميل القضايا...</p>`;
+      if (loadingBox !== openSubsectionId) {
+        const requested = openSubsectionId;
+        loadingBox = requested;
+        ensureBox(requested)
+          .then(() => {
+            if (openSubsectionId !== requested) return;
+            loadingBox = "";
+            renderCases();
+            renderCaseDetail();
+          })
+          .catch((error) => {
+            if (loadingBox === requested) loadingBox = "";
+            casesMount.innerHTML = `<p class="portal-alert portal-alert--error">${Portal.escapeHtml(error.message || "تعذر تحميل القضايا.")}</p>`;
+          });
+      }
       return;
     }
     const box = openBox();
@@ -599,6 +652,12 @@ const SectionPage = (() => {
       casePanel.innerHTML = "";
       return;
     }
+    if (openSubsectionId && !loadedBoxes.has(openSubsectionId) && !selectedCase()) {
+      placeholder.hidden = true;
+      casePanel.hidden = false;
+      casePanel.innerHTML = `<p class="portal-detail-loading">جاري تحميل القضايا...</p>`;
+      return;
+    }
     if (!item) {
       if (openSubsectionId) {
         renderSubsectionOverview();
@@ -678,7 +737,10 @@ const SectionPage = (() => {
   async function reload() {
     const data = await Portal.request(`/sections/${encodeURIComponent(sectionId)}`);
     section = data.section;
-    cases = data.cases || [];
+    summaries = data.cases || [];
+    cases = [];
+    loadedBoxes = new Set();
+    loadingBox = "";
     candidates = data.candidates || { managers: [], lawyers: [] };
     canEditTeam = Boolean(section?.can_edit);
     canDeleteTeam = Boolean(section?.can_delete);
@@ -690,19 +752,29 @@ const SectionPage = (() => {
         ? `${Portal.formatNumber(stats.cases)} قضايا · ${Portal.formatNumber(stats.lawyers)} محامين · ${Portal.formatNumber(stats.tasks_open)} مهام قيد العمل`
         : "قضايا القسم ومسار المهام.";
     }
-    if (selectedId && !cases.some((item) => item.id === selectedId)) selectedId = "";
+    if (selectedId && !summaries.some((item) => item.id === selectedId)) selectedId = "";
     if (hasSubsectionBoxes()) {
       const valid = new Set(subsectionBoxes().map((box) => box.id));
       if (openSubsectionId && !valid.has(openSubsectionId)) openSubsectionId = "";
       if (!openSubsectionId) {
         const fromQuery = new URLSearchParams(window.location.search).get("ss") || "";
+        const summary = summaries.find((item) => item.id === selectedId);
         if (fromQuery && valid.has(fromQuery)) openSubsectionId = fromQuery;
-        else if (selectedId) openSubsectionId = subsectionOfCase(selectedCase());
+        else if (summary) openSubsectionId = subsectionOfCase(summary);
       }
     } else {
       openSubsectionId = "";
     }
     renderTeam();
+    if (!hasSubsectionBoxes()) {
+      await ensureBox("all");
+    } else if (openSubsectionId || selectedId) {
+      const requested = openSubsectionId || subsectionOfCase(summaries.find((item) => item.id === selectedId));
+      if (requested) {
+        openSubsectionId = requested;
+        await ensureBox(requested);
+      }
+    }
     renderCases();
     renderCaseDetail();
   }
@@ -718,7 +790,9 @@ const SectionPage = (() => {
     const back = document.getElementById("sectionBackToList");
     if (back) back.hidden = user.role === "section_manager";
     sectionId = resolveSectionId();
-    selectedId = new URLSearchParams(window.location.search).get("case") || "";
+    const pageParams = new URLSearchParams(window.location.search);
+    selectedId = pageParams.get("case") || "";
+    openSubsectionId = pageParams.get("ss") || "";
     if (!sectionId) {
       try {
         const list = await Portal.request("/sections");
@@ -768,6 +842,12 @@ const SectionPage = (() => {
     });
 
     casesMount?.addEventListener("click", (event) => {
+      if (event.target.closest("#loadMoreCases")) {
+        caseWindow += CASE_PAGE;
+        renderCases();
+        renderCaseDetail();
+        return;
+      }
       if (event.target.closest("[data-ss-lead-wrap], [data-ss-assign-wrap], select, label")) return;
       const ssCard = event.target.closest("[data-open-ss]");
       if (ssCard) {

@@ -3975,6 +3975,12 @@ button.portal-back-link {
   grid-template-columns: 1fr;
 }
 
+.portal-load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.85rem;
+}
+
 .portal-section-workspace.is-boxes .portal-section-workspace__detail {
   display: none;
 }

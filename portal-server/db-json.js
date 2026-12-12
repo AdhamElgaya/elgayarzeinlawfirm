@@ -1415,6 +1415,12 @@ function runQuery(dbRef, sql, params, mutate) {
       }));
   }
 
+  if (lower === "select case_id, status from tasks where deleted_at is null and status = 'open'") {
+    return (dbRef.data.tasks || [])
+      .filter((task) => !task.deleted_at && task.status === "open")
+      .map((task) => ({ case_id: task.case_id, status: task.status }));
+  }
+
   if (lower.includes("from tasks where deleted_at is null and status = 'open' and due_at is not null")) {
     return dbRef.data.tasks.filter((t) => !t.deleted_at && t.status === "open" && t.due_at);
   }
