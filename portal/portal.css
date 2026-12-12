@@ -2424,32 +2424,16 @@ html[data-theme="light"] .portal-case-sheet select.portal-case-inline {
   align-items: start;
 }
 
+.portal-notes-split textarea {
+  min-height: 16rem;
+}
+
 .portal-notes-split__label {
   display: block;
   margin-bottom: 0.4rem;
   color: var(--gold-soft);
   font-size: 0.84rem;
   font-weight: 700;
-}
-
-.portal-session-date {
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0.55rem 0.7rem;
-  border-radius: 0.65rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #0a0a0a;
-  color: var(--text);
-  color-scheme: dark;
-  font-family: inherit;
-  font-size: 1rem;
-}
-
-html[data-theme="light"] .portal-session-date {
-  background: #fff;
-  border-color: rgba(80, 55, 20, 0.16);
-  color: var(--text);
-  color-scheme: light;
 }
 
 @media (max-width: 760px) {

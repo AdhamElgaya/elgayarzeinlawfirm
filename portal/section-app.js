@@ -718,7 +718,7 @@ const SectionPage = (() => {
       <h3 class="portal-detail-subtitle">مستجدات القضيه</h3>
       ${(() => {
         const text = String(item.notes || "");
-        const match = text.match(/^تاريخ الجلسه: (\d{4}-\d{2}-\d{2})\n---\n([\s\S]*)$/);
+        const match = text.match(/^تاريخ الجلسه: ([\s\S]*?)\n---\n([\s\S]*)$/);
         const sessionDate = match ? match[1] : "";
         const decision = match ? match[2] : text;
         return `<div class="portal-notes-split">

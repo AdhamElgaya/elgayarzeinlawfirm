@@ -1969,7 +1969,7 @@ const PortalDash = (() => {
 
   function splitStoredNotes(notes) {
     const text = String(notes || "");
-    const match = text.match(/^تاريخ الجلسه: (\d{4}-\d{2}-\d{2})\n---\n([\s\S]*)$/);
+    const match = text.match(/^تاريخ الجلسه: ([\s\S]*?)\n---\n([\s\S]*)$/);
     if (!match) return { sessionDate: "", decision: text };
     return { sessionDate: match[1], decision: match[2] };
   }
@@ -1977,7 +1977,7 @@ const PortalDash = (() => {
   function joinStoredNotes(sessionDate, decision) {
     const date = String(sessionDate || "").trim();
     const body = String(decision ?? "");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return body;
+    if (!date) return body;
     return `تاريخ الجلسه: ${date}\n---\n${body}`;
   }
 
@@ -2007,7 +2007,7 @@ const PortalDash = (() => {
     return `<div class="portal-notes-split">
       <label>
         <span class="portal-notes-split__label">تاريخ الجلسه</span>
-        <input id="caseSessionDateInput" class="portal-session-date" type="date" value="${Portal.escapeHtml(stored.sessionDate)}" />
+        <textarea id="caseSessionDateInput" class="portal-detail-notes" rows="4" placeholder="أضف تاريخ الجلسه...">${Portal.escapeHtml(stored.sessionDate)}</textarea>
       </label>
       <label>
         <span class="portal-notes-split__label">القرار</span>
@@ -2026,7 +2026,7 @@ const PortalDash = (() => {
       caseNotesTimer = window.setTimeout(() => queueCaseSave(caseId), 700);
     };
     notes?.addEventListener("input", schedule);
-    sessionDate?.addEventListener("change", schedule);
+    sessionDate?.addEventListener("input", schedule);
   }
 
   function bindCaseInlineAutosave(root) {
@@ -3720,7 +3720,7 @@ const PortalDash = (() => {
       return;
     }
     try {
-      const res = await fetch("dialogs.fragment.html?v=37");
+      const res = await fetch("dialogs.fragment.html?v=38");
       if (res.ok) {
         document.body.insertAdjacentHTML("beforeend", await res.text());
         bindDialogRefs();
