@@ -22,6 +22,7 @@ const AttachmentsPage = (() => {
   let searchTimer = 0;
   let canAdmin = false;
   let pendingDeleteId = "";
+  let pageObserver = null;
 
   function apiRoot() {
     return typeof Portal.apiRoot === "function" ? Portal.apiRoot() : "/api";
@@ -104,14 +105,32 @@ const AttachmentsPage = (() => {
     }
   }
 
+  function watchSentinel() {
+    pageObserver?.disconnect();
+    pageObserver = null;
+    if (!scrollEl || !sentinel || sentinel.hidden || !("IntersectionObserver" in window)) return;
+    const canScroll = scrollEl.scrollHeight > scrollEl.clientHeight + 4;
+    pageObserver = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      pageObserver?.disconnect();
+      pageObserver = null;
+      loadPage();
+    }, { root: canScroll ? scrollEl : null, rootMargin: "24px" });
+    pageObserver.observe(sentinel);
+  }
+
   async function loadPage({ reset = false } = {}) {
     if (loading) return;
     if (!reset && total && offset >= total) return;
     loading = true;
+    pageObserver?.disconnect();
+    pageObserver = null;
     const started = Date.now();
+    let stop = false;
     if (sentinel && !reset) {
       sentinel.hidden = false;
       sentinel.classList.add("is-loading");
+      sentinel.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
     try {
       const nextOffset = reset ? 0 : offset;
@@ -124,11 +143,17 @@ const AttachmentsPage = (() => {
       const rows = data.attachments || [];
       total = Number(data.total || 0);
       if (leadEl && data.scope) leadEl.textContent = scopeText(data.scope);
-      if (reset) {
+      if (!reset && !rows.length) {
+        stop = true;
+      } else if (!reset) {
+        const wait = 280 - (Date.now() - started);
+        if (wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait));
+      }
+      if (!stop && reset) {
         items = rows;
         offset = rows.length;
         renderRows(rows, true);
-      } else {
+      } else if (!stop) {
         const added = [];
         const seen = new Set(items.map((item) => item.id || item.filename));
         for (const row of rows) {
@@ -144,15 +169,12 @@ const AttachmentsPage = (() => {
     } catch (error) {
       Portal.showAlert(alertEl, error.message || "تعذر تحميل المرفقات.");
     } finally {
-      if (!reset) {
-        const wait = 280 - (Date.now() - started);
-        if (wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait));
-      }
       loading = false;
       if (sentinel) {
         sentinel.classList.remove("is-loading");
-        if (total) sentinel.hidden = offset >= total;
+        sentinel.hidden = stop || !total || offset >= total;
       }
+      watchSentinel();
     }
   }
 
@@ -343,15 +365,6 @@ const AttachmentsPage = (() => {
         loadPage({ reset: true });
       }, 250);
     });
-    if (scrollEl && sentinel && "IntersectionObserver" in window) {
-      const observer = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((entry) => entry.isIntersecting)) loadPage();
-        },
-        { root: scrollEl, rootMargin: "80px" }
-      );
-      observer.observe(sentinel);
-    }
     await loadPage({ reset: true });
   }
 

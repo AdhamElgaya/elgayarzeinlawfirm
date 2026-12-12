@@ -3810,14 +3810,6 @@ a.portal-section-board {
   display: none;
 }
 
-.portal-library-sentinel:not(.is-loading) {
-  height: 1px;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-}
-
 button.portal-lazy-status {
   width: 100%;
   border: 0;
@@ -4223,14 +4215,6 @@ body.portal-attachments-admin .portal-attachments-table td:nth-child(4) {
 .portal-list-sentinel[hidden],
 .portal-lazy-status[hidden] {
   display: none;
-}
-
-.portal-library-sentinel:not(.is-loading) {
-  height: 1px;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
 }
 
 button.portal-lazy-status {
