@@ -1354,6 +1354,45 @@ router.get("/assignees", async (req, res) => {
   res.json({ users, sections });
 });
 
+router.get("/notifications", requireAuth, async (req, res) => {
+  const rows = await db
+    .prepare(
+      `SELECT id, title, body, url, task_id, read_at, created_at FROM user_notifications WHERE user_id = ? ORDER BY created_at DESC`
+    )
+    .all(req.user.id);
+  const notifications = rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    body: row.body || "",
+    url: row.url || "",
+    taskId: row.task_id || "",
+    readAt: row.read_at || "",
+    createdAt: row.created_at,
+  }));
+  res.json({
+    notifications,
+    unread: notifications.filter((item) => !item.readAt).length,
+  });
+});
+
+router.post("/notifications/read-all", requireAuth, async (req, res) => {
+  await db
+    .prepare(
+      `UPDATE user_notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL`
+    )
+    .run(new Date().toISOString(), req.user.id);
+  res.json({ ok: true });
+});
+
+router.post("/notifications/:id/read", requireAuth, async (req, res) => {
+  await db
+    .prepare(
+      `UPDATE user_notifications SET read_at = ? WHERE id = ? AND user_id = ? AND read_at IS NULL`
+    )
+    .run(new Date().toISOString(), req.params.id, req.user.id);
+  res.json({ ok: true });
+});
+
 router.get("/push/vapid-key", requireAuth, (req, res) => {
   if (!isPushConfigured()) {
     return res.json({ enabled: false });

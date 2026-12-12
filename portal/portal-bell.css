@@ -1,0 +1,199 @@
+.portal-bell {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.portal-bell__btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  border: 1px solid rgba(200, 146, 46, 0.35);
+  border-radius: 0.65rem;
+  background: transparent;
+  color: var(--gold-soft, #c8922e);
+  cursor: pointer;
+}
+
+.portal-bell__btn svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.portal-bell__btn:hover,
+.portal-bell__btn:focus-visible {
+  border-color: rgba(200, 146, 46, 0.7);
+  background: rgba(200, 146, 46, 0.12);
+}
+
+.portal-bell__count {
+  position: absolute;
+  top: -0.35rem;
+  inset-inline-end: -0.35rem;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.28rem;
+  border-radius: 999px;
+  background: #c8922e;
+  color: #1a1205;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.15rem;
+  text-align: center;
+}
+
+.portal-bell__count[hidden] {
+  display: none;
+}
+
+.portal-bell__panel {
+  position: fixed;
+  z-index: 220;
+  display: flex;
+  flex-direction: column;
+  width: min(20rem, calc(100vw - 1.5rem));
+  max-height: min(24rem, calc(100dvh - 2rem));
+  border: 1px solid rgba(200, 146, 46, 0.28);
+  border-radius: 0.65rem;
+  background: #121212;
+  color: #f4efe4;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.portal-bell__panel[hidden] {
+  display: none;
+}
+
+.portal-bell__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.85rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.portal-bell__head strong {
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.portal-bell__readall {
+  border: 0;
+  background: transparent;
+  color: var(--gold-soft, #c8922e);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.portal-bell__readall[hidden] {
+  display: none;
+}
+
+.portal-bell__list {
+  overflow: auto;
+}
+
+.portal-bell__empty {
+  margin: 0;
+  padding: 1.2rem 0.85rem;
+  color: rgba(244, 239, 228, 0.62);
+  font-size: 0.86rem;
+}
+
+.portal-bell__item {
+  display: block;
+  width: 100%;
+  padding: 0.75rem 0.85rem;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.portal-bell__item.is-unread {
+  background: rgba(200, 146, 46, 0.1);
+}
+
+.portal-bell__item:hover,
+.portal-bell__item:focus-visible {
+  background: rgba(200, 146, 46, 0.16);
+}
+
+.portal-bell__title {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.portal-bell__body {
+  display: block;
+  margin-top: 0.2rem;
+  color: rgba(244, 239, 228, 0.72);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+.portal-bell__time {
+  display: block;
+  margin-top: 0.3rem;
+  color: rgba(244, 239, 228, 0.48);
+  font-size: 0.72rem;
+}
+
+html[data-theme="light"] .portal-bell__btn {
+  color: #6e4e16;
+  border-color: rgba(110, 78, 22, 0.35);
+}
+
+html[data-theme="light"] .portal-bell__count {
+  background: #6e4e16;
+  color: #fffdf8;
+}
+
+html[data-theme="light"] .portal-bell__panel {
+  background: #fffdf8;
+  color: #2a2116;
+  border-color: rgba(110, 78, 22, 0.22);
+  box-shadow: 0 16px 36px rgba(42, 33, 22, 0.12);
+}
+
+html[data-theme="light"] .portal-bell__head {
+  border-bottom-color: rgba(110, 78, 22, 0.12);
+}
+
+html[data-theme="light"] .portal-bell__readall,
+html[data-theme="light"] .portal-bell__btn:hover,
+html[data-theme="light"] .portal-bell__btn:focus-visible {
+  color: #6e4e16;
+}
+
+html[data-theme="light"] .portal-bell__item {
+  border-bottom-color: rgba(110, 78, 22, 0.08);
+}
+
+html[data-theme="light"] .portal-bell__item.is-unread,
+html[data-theme="light"] .portal-bell__item:hover,
+html[data-theme="light"] .portal-bell__item:focus-visible {
+  background: rgba(110, 78, 22, 0.08);
+}
+
+html[data-theme="light"] .portal-bell__body {
+  color: rgba(42, 33, 22, 0.72);
+}
+
+html[data-theme="light"] .portal-bell__empty,
+html[data-theme="light"] .portal-bell__time {
+  color: rgba(42, 33, 22, 0.55);
+}

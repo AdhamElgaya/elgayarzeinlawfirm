@@ -172,6 +172,159 @@ const PortalNav = (() => {
       window.__portalHeaderResizeBound = true;
       window.addEventListener("resize", syncHeaderHeight);
     }
+    mountNotificationBell();
+  }
+
+  function mountNotificationBell() {
+    const logoutBtn = document.getElementById("logoutBtn");
+    if (!logoutBtn || document.getElementById("portalBell")) return;
+    if (!document.getElementById("portalBellCss")) {
+      const link = document.createElement("link");
+      link.id = "portalBellCss";
+      link.rel = "stylesheet";
+      link.href = "portal-bell.css?v=1";
+      document.head.appendChild(link);
+    }
+
+    const wrap = document.createElement("div");
+    wrap.className = "portal-bell";
+    wrap.id = "portalBell";
+    wrap.innerHTML = `
+      <button type="button" class="portal-bell__btn" id="portalBellBtn" aria-label="الإشعارات" aria-expanded="false" aria-controls="portalBellPanel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 9.5a6 6 0 0 1 12 0c0 4.2 1.2 5.8 1.8 6.5H4.2C4.8 15.3 6 13.7 6 9.5Z" />
+          <path d="M10 18.2a2 2 0 0 0 4 0" />
+        </svg>
+        <span class="portal-bell__count" id="portalBellCount" hidden>0</span>
+      </button>
+      <div class="portal-bell__panel" id="portalBellPanel" hidden>
+        <div class="portal-bell__head">
+          <strong>الإشعارات</strong>
+          <button type="button" class="portal-bell__readall" id="portalBellReadAll" hidden>تعليم الكل كمقروء</button>
+        </div>
+        <div class="portal-bell__list" id="portalBellList"></div>
+      </div>
+    `;
+    logoutBtn.before(wrap);
+
+    const button = wrap.querySelector("#portalBellBtn");
+    const panel = wrap.querySelector("#portalBellPanel");
+    const list = wrap.querySelector("#portalBellList");
+    const count = wrap.querySelector("#portalBellCount");
+    const readAll = wrap.querySelector("#portalBellReadAll");
+    let items = [];
+    let open = false;
+
+    function placePanel() {
+      const rect = button.getBoundingClientRect();
+      const width = Math.min(320, window.innerWidth - 24);
+      const height = Math.min(panel.offsetHeight || 280, window.innerHeight - 24);
+      let top = rect.bottom + 8;
+      if (top + height > window.innerHeight - 8) top = Math.max(8, rect.top - height - 8);
+      let left = rect.right - width;
+      if (left < 8) left = 8;
+      if (left + width > window.innerWidth - 8) left = window.innerWidth - width - 8;
+      panel.style.width = `${width}px`;
+      panel.style.top = `${top}px`;
+      panel.style.left = `${left}px`;
+    }
+
+    function render() {
+      const unread = items.filter((item) => !item.readAt).length;
+      count.hidden = unread === 0;
+      count.textContent = unread > 9 ? "9+" : String(unread);
+      button.setAttribute("aria-label", unread ? `الإشعارات، ${unread} غير مقروء` : "الإشعارات");
+      readAll.hidden = unread === 0;
+      if (!items.length) {
+        list.innerHTML = `<p class="portal-bell__empty">لا توجد إشعارات</p>`;
+        return;
+      }
+      list.replaceChildren();
+      for (const item of items) {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = `portal-bell__item${item.readAt ? "" : " is-unread"}`;
+        const title = document.createElement("span");
+        title.className = "portal-bell__title";
+        title.textContent = item.title || "إشعار";
+        const body = document.createElement("span");
+        body.className = "portal-bell__body";
+        body.textContent = item.body || "";
+        const time = document.createElement("span");
+        time.className = "portal-bell__time";
+        time.textContent = item.createdAt && Portal.formatDateTime ? Portal.formatDateTime(item.createdAt) : "";
+        row.append(title, body, time);
+        row.addEventListener("click", () => openItem(item));
+        list.append(row);
+      }
+    }
+
+    async function refresh() {
+      try {
+        const data = await Portal.request("/dashboard/notifications");
+        items = Array.isArray(data?.notifications) ? data.notifications : [];
+        render();
+        if (open) placePanel();
+      } catch {
+        /* leave the last list in place */
+      }
+    }
+
+    function setOpen(next) {
+      open = next;
+      panel.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
+      if (open) {
+        placePanel();
+        refresh();
+      }
+    }
+
+    async function openItem(item) {
+      if (!item.readAt) {
+        item.readAt = new Date().toISOString();
+        render();
+        try {
+          await Portal.request(`/dashboard/notifications/${encodeURIComponent(item.id)}/read`, { method: "POST" });
+        } catch {
+          /* the row is already marked locally */
+        }
+      }
+      if (item.url) window.location.href = item.url;
+      else setOpen(false);
+    }
+
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(!open);
+    });
+    readAll.addEventListener("click", async (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const stamp = new Date().toISOString();
+      items.forEach((item) => {
+        if (!item.readAt) item.readAt = stamp;
+      });
+      render();
+      try {
+        await Portal.request("/dashboard/notifications/read-all", { method: "POST" });
+      } catch {
+        refresh();
+      }
+    });
+    document.addEventListener("click", (event) => {
+      if (!open || wrap.contains(event.target)) return;
+      setOpen(false);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && open) setOpen(false);
+    });
+    window.addEventListener("resize", () => {
+      if (open) placePanel();
+    });
+    refresh();
+    window.setInterval(refresh, 45000);
   }
 
   function initChangePasswordDialog() {

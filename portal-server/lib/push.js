@@ -86,7 +86,7 @@ export async function getNotificationRecipient(userId) {
 
 export async function sendTaskAssignedPush(userId, task) {
   const recipient = await getNotificationRecipient(userId);
-  if (!recipient || !isPushConfigured()) return { sent: 0, failed: 0 };
+  if (!recipient) return { sent: 0, failed: 0 };
 
   const dueLabel = task.due_at ? formatReminderDueLabel(task.due_at) : "";
   const body = dueLabel
@@ -102,7 +102,27 @@ export async function sendTaskAssignedPush(userId, task) {
   });
 }
 
+async function recordUserNotification(userId, payload) {
+  if (!userId || !payload?.title) return;
+  await db
+    .prepare(
+      `INSERT INTO user_notifications (id, user_id, title, body, url, task_id, read_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      uuid(),
+      userId,
+      String(payload.title),
+      String(payload.body || ""),
+      payload.url || null,
+      payload.taskId || null,
+      null,
+      new Date().toISOString()
+    );
+}
+
 export async function sendPushToUser(userId, payload) {
+  await recordUserNotification(userId, payload);
   if (!isPushConfigured()) return { sent: 0, failed: 0 };
 
   ensureVapid();

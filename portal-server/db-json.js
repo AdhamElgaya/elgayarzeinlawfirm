@@ -15,6 +15,7 @@ const tables = [
   "tasks",
   "audit_logs",
   "push_subscriptions",
+  "user_notifications",
   "sections",
   "section_members",
   "subsection_leads",
@@ -62,6 +63,10 @@ function load() {
   migrateTasks(data);
   if (!data.push_subscriptions) {
     data.push_subscriptions = [];
+    save(data);
+  }
+  if (!Array.isArray(data.user_notifications)) {
+    data.user_notifications = [];
     save(data);
   }
   if (!Array.isArray(data.library_attachments)) {
@@ -1000,6 +1005,65 @@ function runQuery(dbRef, sql, params, mutate) {
 
   if (lower.startsWith("select id, endpoint, subscription from push_subscriptions where user_id = ?")) {
     return (dbRef.data.push_subscriptions || []).filter((s) => s.user_id === params[0]);
+  }
+
+  if (lower.startsWith("insert into user_notifications")) {
+    const row = {
+      id: params[0],
+      user_id: params[1],
+      title: params[2],
+      body: params[3] || "",
+      url: params[4] || null,
+      task_id: params[5] || null,
+      read_at: params[6] || null,
+      created_at: params[7],
+    };
+    if (mutate) {
+      if (!Array.isArray(dbRef.data.user_notifications)) dbRef.data.user_notifications = [];
+      dbRef.data.user_notifications.push(row);
+      save(dbRef.data);
+    }
+    return [row];
+  }
+
+  if (lower.startsWith("select id, title, body, url, task_id, read_at, created_at from user_notifications where user_id = ?")) {
+    return (dbRef.data.user_notifications || [])
+      .filter((row) => row.user_id === params[0])
+      .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+      .slice(0, 40)
+      .map((row) => ({
+        id: row.id,
+        title: row.title,
+        body: row.body,
+        url: row.url,
+        task_id: row.task_id,
+        read_at: row.read_at,
+        created_at: row.created_at,
+      }));
+  }
+
+  if (lower.startsWith("update user_notifications set read_at = ? where id = ? and user_id = ?")) {
+    const row = (dbRef.data.user_notifications || []).find(
+      (item) => item.id === params[1] && item.user_id === params[2]
+    );
+    if (row && !row.read_at && mutate) {
+      row.read_at = params[0];
+      save(dbRef.data);
+    }
+    return [];
+  }
+
+  if (lower.startsWith("update user_notifications set read_at = ? where user_id = ? and read_at is null")) {
+    if (mutate) {
+      let changed = false;
+      for (const row of dbRef.data.user_notifications || []) {
+        if (row.user_id !== params[1] || row.read_at) continue;
+        row.read_at = params[0];
+        changed = true;
+      }
+      if (changed) save(dbRef.data);
+    }
+    return [];
   }
 
   if (lower.startsWith("update sessions set expires_at")) {

@@ -200,6 +200,23 @@ export async function applySchemaPatches() {
       name: "tasks.case_id_nullable",
       sql: `ALTER TABLE tasks ALTER COLUMN case_id DROP NOT NULL`,
     },
+    {
+      name: "user_notifications",
+      sql: `CREATE TABLE IF NOT EXISTS user_notifications (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        body TEXT DEFAULT '',
+        url TEXT,
+        task_id TEXT,
+        read_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`,
+    },
+    {
+      name: "user_notifications.index",
+      sql: `CREATE INDEX IF NOT EXISTS idx_user_notifications_user ON user_notifications(user_id, created_at)`,
+    },
   ];
 
   for (const patch of patches) {
