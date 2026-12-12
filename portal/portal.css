@@ -649,6 +649,10 @@ html[data-theme="light"] .portal-btn-sm--muted:focus-visible {
   margin-bottom: 0.15rem;
 }
 
+.portal-task-case-attachments[hidden] {
+  display: none;
+}
+
 .portal-task-case-attachments__hint {
   margin: 0;
   color: var(--muted);

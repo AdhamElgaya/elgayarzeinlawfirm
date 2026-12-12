@@ -2782,7 +2782,10 @@ const PortalDash = (() => {
       if (general) taskCaseSelect.removeAttribute("required");
       else taskCaseSelect.setAttribute("required", "");
     }
-    if (attachWrap && general) attachWrap.hidden = true;
+    if (attachWrap) {
+      if (general) attachWrap.hidden = true;
+      else await renderTaskCaseAttachmentPicks(taskCaseSelect?.value);
+    }
     const label = document.getElementById("taskAssigneeLabel");
     if (label) {
       label.textContent = general
