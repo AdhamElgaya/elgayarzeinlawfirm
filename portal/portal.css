@@ -4535,6 +4535,27 @@ html[data-theme="light"] .portal-ss-card--inbox {
   background: linear-gradient(180deg, rgba(200, 146, 46, 0.14), #fffdf8 42%);
 }
 
+html[data-theme="light"] .portal-ss-card__stats {
+  color: rgba(60, 42, 16, 0.72);
+}
+
+html[data-theme="light"] .portal-ss-card__stats strong,
+html[data-theme="light"] .portal-ss-card__lead-name strong {
+  color: var(--text);
+}
+
+html[data-theme="light"] .portal-ss-card__lead,
+html[data-theme="light"] .portal-ss-card__lead-name {
+  color: rgba(60, 42, 16, 0.78);
+}
+
+html[data-theme="light"] .portal-ss-card__lead select {
+  background: #fffdf8;
+  border: 1px solid rgba(110, 78, 22, 0.45);
+  color: #2a2118;
+  color-scheme: light;
+}
+
 html[data-theme="light"] .portal-task-attachment-item {
   background: #fff;
   border-color: rgba(80, 55, 20, 0.12);
