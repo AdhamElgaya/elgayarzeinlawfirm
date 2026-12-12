@@ -192,6 +192,14 @@ export async function applySchemaPatches() {
       name: "clients.id_document",
       sql: `ALTER TABLE clients ADD COLUMN IF NOT EXISTS id_document JSONB`,
     },
+    {
+      name: "tasks.kind",
+      sql: `ALTER TABLE tasks ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'case'`,
+    },
+    {
+      name: "tasks.case_id_nullable",
+      sql: `ALTER TABLE tasks ALTER COLUMN case_id DROP NOT NULL`,
+    },
   ];
 
   for (const patch of patches) {

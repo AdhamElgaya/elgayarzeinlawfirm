@@ -395,6 +395,14 @@ export async function canAccessCase(user, caseRow) {
 export async function canAccessTask(user, taskRow, caseRow = null) {
   if (!user || !taskRow) return false;
   if (isOfficeStaff(user)) return true;
+  if (taskRow.kind === "general" || !taskRow.case_id) {
+    if (taskRow.assigned_to === user.id) return true;
+    if (isSectionManager(user)) {
+      const managed = await getManagedSection(user.id);
+      return Boolean(managed && taskRow.section_id && managed.id === taskRow.section_id);
+    }
+    return false;
+  }
   if (taskRow.assigned_to === user.id) return true;
   if (isSectionManager(user)) {
     const managed = await getManagedSection(user.id);

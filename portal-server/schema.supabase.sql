@@ -63,7 +63,8 @@ CREATE TABLE IF NOT EXISTS cases (
 
 CREATE TABLE IF NOT EXISTS tasks (
   id TEXT PRIMARY KEY,
-  case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+  case_id TEXT REFERENCES cases(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL DEFAULT 'case' CHECK (kind IN ('case', 'general')),
   title TEXT NOT NULL,
   assigned_to TEXT REFERENCES users(id),
   section_id TEXT,

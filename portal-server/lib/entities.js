@@ -72,13 +72,15 @@ export async function enrichCase(caseRow) {
 
 export async function enrichTask(taskRow) {
   if (!taskRow) return null;
-  const caseRow = await getCaseById(taskRow.case_id);
+  const general = taskRow.kind === "general" || !taskRow.case_id;
+  const caseRow = general ? null : await getCaseById(taskRow.case_id);
   const client = await getClientById(caseRow?.client_id);
   const assignee = await getUserById(taskRow.assigned_to);
   return {
     ...taskRow,
+    kind: general ? "general" : "case",
     display_id: displayId(taskRow.id),
-    case_title: taskCaseDisplay(caseRow, client) || taskRow.case_title || "",
+    case_title: general ? "مهمة عامة" : taskCaseDisplay(caseRow, client) || taskRow.case_title || "",
     case_number: caseRow?.case_number || null,
     client_name: client?.name || null,
     case_display_id: caseRow ? displayId(caseRow.id) : "",
@@ -103,10 +105,16 @@ export async function getCaseIfAccessible(user, caseId) {
 export async function getTaskIfAccessible(user, taskId) {
   const row = await db
     .prepare(
-      `SELECT id, case_id, title, assigned_to, section_id, status, due_at, incomplete_reason, assigned_at, attachments, created_at, created_by FROM tasks WHERE id = ? AND deleted_at IS NULL`
+      `SELECT id, case_id, kind, title, assigned_to, section_id, status, due_at, incomplete_reason, assigned_at, attachments, created_at, created_by FROM tasks WHERE id = ? AND deleted_at IS NULL`
     )
     .get(taskId);
   if (!row) return null;
+
+  if (row.kind === "general" || !row.case_id) {
+    const generalRow = { ...row, kind: "general" };
+    if (!(await canAccessTask(user, generalRow))) return null;
+    return generalRow;
+  }
 
   const caseRow = await db
     .prepare(`SELECT id, status, section_id, subsection_id FROM cases WHERE id = ? AND deleted_at IS NULL`)

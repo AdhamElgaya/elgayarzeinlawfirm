@@ -60,6 +60,9 @@ const PortalDash = (() => {
   const taskScopeGroup = document.getElementById("taskScopeGroup");
   const taskScopeMineBtn = document.getElementById("taskScopeMineBtn");
   const taskScopeAllBtn = document.getElementById("taskScopeAllBtn");
+  const taskKindAllBtn = document.getElementById("taskKindAllBtn");
+  const taskKindCaseBtn = document.getElementById("taskKindCaseBtn");
+  const taskKindGeneralBtn = document.getElementById("taskKindGeneralBtn");
 
   let assignees = [];
   let sections = [];
@@ -83,6 +86,9 @@ const PortalDash = (() => {
   let archivedCases = [];
   let taskDateMode = "today";
   let taskScopeMode = "mine";
+  let taskKindMode = "all";
+  let generalAssignees = null;
+  let addTaskKind = "case";
   let selectedTaskDate = Portal.formatDateInput(new Date());
 
   function badge(status) {
@@ -269,6 +275,12 @@ const PortalDash = (() => {
       filtered = filtered.filter((t) => t.assigned_to === dashboardUser.id);
     }
 
+    if (pageType === "tasks" && taskKindMode === "general") {
+      filtered = filtered.filter((t) => t.kind === "general");
+    } else if (pageType === "tasks" && taskKindMode === "case") {
+      filtered = filtered.filter((t) => t.kind !== "general");
+    }
+
     if (taskDateMode === "today") {
       filtered = filtered.filter((t) => {
         if (!t.due_at) return Portal.sameCalendarDay(t.created_at, selectedTaskDate);
@@ -436,6 +448,7 @@ const PortalDash = (() => {
           tasksSearch?.value ||
           taskStatusFilter?.value ||
           taskAssigneeFilter?.value ||
+          taskKindMode !== "all" ||
           ((isAdminUser || isSectionManager || isSubsectionLead) && taskScopeMode === "mine"));
       const emptyMsg = hasFilters
         ? "لا توجد مهام مطابقة للبحث أو التاريخ المحدد."
@@ -608,10 +621,12 @@ const PortalDash = (() => {
     );
   }
 
-  function fillTaskAssigneeSelect(select, selectedId = null, caseId = null) {
+  function fillTaskAssigneeSelect(select, selectedId = null, caseId = null, options = null) {
     if (!select) return;
-    const source = isSubsectionLead ? taskAssigneesForCase(caseId || taskCaseSelect?.value) : assignees;
-    const selfId = dashboardUser?.id || "";
+    const source =
+      options?.source ||
+      (isSubsectionLead ? taskAssigneesForCase(caseId || taskCaseSelect?.value) : assignees);
+    const selfId = options?.includeSelf === false ? "" : dashboardUser?.id || "";
     const selfOption = selfId
       ? `<option value="${Portal.escapeHtml(selfId)}">${Portal.escapeHtml(
           assigneeOptionText({ id: selfId, role: dashboardUser.role })
@@ -668,6 +683,7 @@ const PortalDash = (() => {
   }
 
   function taskCaseLabel(task) {
+    if (task?.kind === "general") return "مهمة عامة";
     const match = (dashboardData?.cases || []).find((item) => item.id === task?.case_id);
     if (match) return casePickerLabel(match);
     return task?.case_title || "—";
@@ -1684,18 +1700,37 @@ const PortalDash = (() => {
         return;
       }
       document.getElementById("editTaskId").value = t.id;
+      const caseLabel = document.getElementById("editTaskCaseLabel");
+      if (caseLabel) caseLabel.textContent = t.kind === "general" ? "التصنيف" : "القضية";
       document.getElementById("editTaskCaseTitle").textContent = taskCaseLabel(t);
       document.getElementById("editTaskTitle").value = t.title;
+      form.dataset.kind = t.kind === "general" ? "general" : "case";
       const assigneeLabel = document.getElementById("editTaskAssigneeLabel");
+      const general = t.kind === "general";
       if (assigneeLabel) {
-        assigneeLabel.textContent =
-          (isSectionManager && !isAdminUser) || isSubsectionLead ? "تعيين للمحامي" : "تعيين إلى مدير القسم";
+        assigneeLabel.textContent = general
+          ? dashboardUser?.role === "admin"
+            ? "تعيين إلى"
+            : "تعيين للمحامي"
+          : (isSectionManager && !isAdminUser) || isSubsectionLead
+            ? "تعيين للمحامي"
+            : "تعيين إلى مدير القسم";
       }
-      fillTaskAssigneeSelect(document.getElementById("editTaskAssigneeSelect"), t.assigned_to, t.case_id);
+      if (general) await loadGeneralAssignees();
+      fillTaskAssigneeSelect(
+        document.getElementById("editTaskAssigneeSelect"),
+        t.assigned_to,
+        t.case_id,
+        general
+          ? { source: generalAssignees, includeSelf: dashboardUser?.role === "admin" }
+          : null
+      );
       document.getElementById("editTaskDueAt").value = t.due_at ? Portal.formatDateInput(t.due_at) : "";
       document.getElementById("editTaskDueTime").value = Portal.formatTimeInput(t.due_at);
       const selectedIds = (t.attachments || []).filter(isSavedAttachment).map((item) => item.id);
-      await renderTaskCaseAttachmentPicks(t.case_id, {
+      const editAttachWrap = document.getElementById("editTaskCaseAttachmentsWrap");
+      if (editAttachWrap) editAttachWrap.hidden = t.kind === "general";
+      if (t.kind !== "general") await renderTaskCaseAttachmentPicks(t.case_id, {
         wrapId: "editTaskCaseAttachmentsWrap",
         listId: "editTaskCaseAttachmentsList",
         selectedIds,
@@ -1717,6 +1752,7 @@ const PortalDash = (() => {
       const canEditTask = isAdminUser || (isSectionManager && t.status === "open") || (isSubsectionLead && t.status === "open");
       const canChangeTaskStatus = isAdminUser || isSectionManager || t.assigned_to === dashboardUser?.id;
       const taskAttachments = (t.attachments || []).filter(isSavedAttachment);
+      const generalTask = t.kind === "general";
       const attachmentsHtml = taskAttachments.length
         ? `<ul class="portal-task-attachment-list">${taskAttachments.map((a) => renderTaskAttachmentListItem(a)).join("")}</ul>`
         : `<p class="portal-detail-empty">لا توجد مرفقات مرتبطة بهذه المهمة.</p>`;
@@ -1730,7 +1766,7 @@ const PortalDash = (() => {
               <button type="button" class="portal-btn-ghost portal-btn-ghost--sm" id="closeDetailBtn">إغلاق</button>
             </div>
           </div>
-          ${detailRow("القضية", Portal.escapeHtml(t.case_title || "—"))}
+          ${detailRow(generalTask ? "التصنيف" : "القضية", Portal.escapeHtml(generalTask ? "مهمة عامة" : t.case_title || "—"))}
           ${detailRow("معيّنة إلى", taskAssignmentHtml(t) || "—")}
           ${detailRow("الحالة", Portal.statusLabel(t.status))}
           ${
@@ -1739,8 +1775,12 @@ const PortalDash = (() => {
               : ""
           }
           ${detailRow("موعد المهمة", t.due_at ? Portal.formatTaskDue(t.due_at) : "—")}
-          <h3 class="portal-detail-subtitle">مرفقات المهمة</h3>
-          ${attachmentsHtml}
+          ${
+            generalTask
+              ? ""
+              : `<h3 class="portal-detail-subtitle">مرفقات المهمة</h3>
+          ${attachmentsHtml}`
+          }
           ${
             canChangeTaskStatus && t.status !== "missed"
               ? `<div class="portal-detail-actions portal-detail-actions--status">
@@ -2697,17 +2737,96 @@ const PortalDash = (() => {
     setScope(taskScopeMode);
   }
 
+  function setupTaskKindControls() {
+    if (!taskKindAllBtn) return;
+    const setKind = (mode) => {
+      taskKindMode = mode;
+      taskKindAllBtn.classList.toggle("is-active", mode === "all");
+      taskKindCaseBtn?.classList.toggle("is-active", mode === "case");
+      taskKindGeneralBtn?.classList.toggle("is-active", mode === "general");
+      renderPage();
+    };
+    taskKindAllBtn.addEventListener("click", () => setKind("all"));
+    taskKindCaseBtn?.addEventListener("click", () => setKind("case"));
+    taskKindGeneralBtn?.addEventListener("click", () => setKind("general"));
+  }
+
+  function canCreateGeneralTask() {
+    return dashboardUser?.role === "admin" || isSectionManager;
+  }
+
+  async function loadGeneralAssignees() {
+    if (generalAssignees) return generalAssignees;
+    if (dashboardUser?.role === "admin") {
+      const data = await Portal.request("/admin/users");
+      generalAssignees = (data.users || []).filter((user) => user.status === "active");
+    } else {
+      generalAssignees = assignees.filter((user) => user.role === "lawyer");
+    }
+    return generalAssignees;
+  }
+
+  async function applyAddTaskKind(kind) {
+    addTaskKind = kind === "general" ? "general" : "case";
+    const general = addTaskKind === "general";
+    const caseBtn = document.getElementById("addTaskKindCaseBtn");
+    const generalBtn = document.getElementById("addTaskKindGeneralBtn");
+    const hint = document.getElementById("addTaskKindHint");
+    const caseField = document.getElementById("taskCaseField");
+    const attachWrap = document.getElementById("taskCaseAttachmentsWrap");
+    caseBtn?.classList.toggle("is-active", !general);
+    generalBtn?.classList.toggle("is-active", general);
+    if (hint) hint.hidden = !general;
+    if (caseField) caseField.hidden = general;
+    if (taskCaseSelect) {
+      if (general) taskCaseSelect.removeAttribute("required");
+      else taskCaseSelect.setAttribute("required", "");
+    }
+    if (attachWrap && general) attachWrap.hidden = true;
+    const label = document.getElementById("taskAssigneeLabel");
+    if (label) {
+      label.textContent = general
+        ? dashboardUser?.role === "admin"
+          ? "تعيين إلى"
+          : "تعيين للمحامي"
+        : (isSectionManager && !isAdminUser) || isSubsectionLead
+          ? "تعيين للمحامي"
+          : "تعيين إلى مدير القسم";
+    }
+    const showAssignee = general || (canAssignTaskToOthers && pageType !== "calendar");
+    if (taskAssigneeField) taskAssigneeField.hidden = !showAssignee;
+    if (taskAssigneeSelect) {
+      taskAssigneeSelect.disabled = !showAssignee;
+      if (showAssignee) taskAssigneeSelect.setAttribute("required", "");
+      else taskAssigneeSelect.removeAttribute("required");
+    }
+    if (general) {
+      await loadGeneralAssignees();
+      fillTaskAssigneeSelect(taskAssigneeSelect, null, null, {
+        source: generalAssignees,
+        includeSelf: dashboardUser?.role === "admin",
+      });
+      return;
+    }
+    if (canAssignTaskToOthers) fillTaskAssigneeSelect(taskAssigneeSelect);
+    if (pageType !== "calendar") syncTaskAssigneeFromCase(taskCaseSelect?.value);
+  }
+
   async function openAddTaskDialog(preset = {}) {
     if (!canCreateTasks || !addTaskDialog || !addTaskForm) return;
     Portal.hideAlert(addTaskAlert);
     addTaskForm.reset();
     const isCalendarEvent = pageType === "calendar";
-    addTaskForm.dataset.dueAt = preset.dueAt || "";
-    const label = document.getElementById("taskAssigneeLabel");
-    if (label) {
-      label.textContent =
-        (isSectionManager && !isAdminUser) || isSubsectionLead ? "تعيين للمحامي" : "تعيين إلى مدير القسم";
+    const kindField = document.getElementById("taskKindField");
+    if (kindField) {
+      kindField.hidden = isCalendarEvent || !canCreateGeneralTask();
+      if (!kindField.dataset.bound) {
+        kindField.dataset.bound = "1";
+        document.getElementById("addTaskKindCaseBtn")?.addEventListener("click", () => applyAddTaskKind("case"));
+        document.getElementById("addTaskKindGeneralBtn")?.addEventListener("click", () => applyAddTaskKind("general"));
+      }
     }
+    addTaskForm.dataset.dueAt = preset.dueAt || "";
     const hideAssignee = isCalendarEvent || !canAssignTaskToOthers;
     if (canAssignTaskToOthers && !isCalendarEvent) fillTaskAssigneeSelect(taskAssigneeSelect);
     if (taskAssigneeField) taskAssigneeField.hidden = hideAssignee;
@@ -2722,7 +2841,8 @@ const PortalDash = (() => {
     if (dueTimeField) dueTimeField.hidden = false;
     fillCaseSelect();
     await renderTaskCaseAttachmentPicks(taskCaseSelect?.value);
-    if (!isCalendarEvent) syncTaskAssigneeFromCase(taskCaseSelect?.value);
+    await applyAddTaskKind("case");
+    if (!isCalendarEvent && addTaskKind !== "general") syncTaskAssigneeFromCase(taskCaseSelect?.value);
     const dueInput = addTaskForm.querySelector('[name="due_at"]');
     if (dueInput && preset.dueAt) dueInput.value = preset.dueAt;
     const heading = addTaskForm.querySelector("h2");
@@ -2763,7 +2883,8 @@ const PortalDash = (() => {
       event.preventDefault();
       Portal.hideAlert(addTaskAlert);
       const fd = new FormData(addTaskForm);
-      if (!fd.get("case_id")) {
+      const general = addTaskKind === "general" && canCreateGeneralTask() && pageType !== "calendar";
+      if (!general && !fd.get("case_id")) {
         Portal.showAlert(addTaskAlert, "أنشئ قضية أولاً قبل إضافة مهمة.");
         return;
       }
@@ -2778,16 +2899,23 @@ const PortalDash = (() => {
           (typeof window.CalendarPage?.getSelectedDate === "function" ? window.CalendarPage.getSelectedDate() : "")
         : fd.get("due_at");
       const dueTime = fd.get("due_time");
-      const body = {
-        case_id: fd.get("case_id"),
-        title,
-        due_at: Portal.buildDueAt(dueDate, dueTime),
-        attachments: [...addTaskForm.querySelectorAll('input[name="task_attachment_ids"]:checked')].map(
-          (el) => el.value
-        ),
-        assigned_to: dashboardUser?.id || "",
-      };
-      if (canAssignTaskToOthers && !isCalendarEvent && fd.get("assigned_to")) {
+      const body = general
+        ? {
+            kind: "general",
+            title,
+            due_at: Portal.buildDueAt(dueDate, dueTime),
+            assigned_to: fd.get("assigned_to") || "",
+          }
+        : {
+            case_id: fd.get("case_id"),
+            title,
+            due_at: Portal.buildDueAt(dueDate, dueTime),
+            attachments: [...addTaskForm.querySelectorAll('input[name="task_attachment_ids"]:checked')].map(
+              (el) => el.value
+            ),
+            assigned_to: dashboardUser?.id || "",
+          };
+      if (!general && canAssignTaskToOthers && !isCalendarEvent && fd.get("assigned_to")) {
         body.assigned_to = fd.get("assigned_to");
       }
       if (!body.assigned_to) {
@@ -2801,7 +2929,7 @@ const PortalDash = (() => {
       const submitBtn = addTaskForm.querySelector('button[type="submit"]');
       if (submitBtn) submitBtn.disabled = true;
       try {
-        const endpoint = isAdminUser ? "/admin/tasks" : "/dashboard/tasks";
+        const endpoint = general || !isAdminUser ? "/dashboard/tasks" : "/admin/tasks";
         await Portal.request(endpoint, { method: "POST", body: JSON.stringify(body) });
         addTaskDialog.close();
         Portal.showToast(isCalendarEvent ? "تم إضافة الحدث." : "تم إنشاء المهمة.", "success");
@@ -3592,7 +3720,7 @@ const PortalDash = (() => {
       return;
     }
     try {
-      const res = await fetch("dialogs.fragment.html?v=36");
+      const res = await fetch("dialogs.fragment.html?v=37");
       if (res.ok) {
         document.body.insertAdjacentHTML("beforeend", await res.text());
         bindDialogRefs();
@@ -3707,6 +3835,7 @@ const PortalDash = (() => {
 
     if (pageType === "tasks" || pageType === "calendar") setupTaskControls();
     if (pageType === "tasks" && (isAdminUser || isSectionManager || isSubsectionLead)) setupTaskScopeControls();
+    if (pageType === "tasks") setupTaskKindControls();
     if (isAdminUser || isSectionManager) {
       setupEditCaseControls();
     }

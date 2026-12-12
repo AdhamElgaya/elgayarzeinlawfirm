@@ -158,12 +158,11 @@ router.get("/summary", async (req, res) => {
 
   const taskRows = await db
     .prepare(
-      `SELECT t.id, t.title, t.status, t.due_at, t.incomplete_reason, t.case_id, t.assigned_to, t.assigned_at, t.created_at, t.section_id, c.title AS case_title
+      `SELECT t.id, t.title, t.status, t.due_at, t.incomplete_reason, t.case_id, t.kind, t.assigned_to, t.assigned_at, t.created_at, t.section_id, c.title AS case_title
        FROM tasks t
-       JOIN cases c ON c.id = t.case_id
+       LEFT JOIN cases c ON c.id = t.case_id AND c.deleted_at IS NULL
        WHERE t.deleted_at IS NULL
-         AND c.deleted_at IS NULL
-         AND c.status != 'archived'
+         AND (t.kind = 'general' OR t.case_id IS NULL OR (c.id IS NOT NULL AND c.status != 'archived'))
          AND (t.assigned_to = ? OR ? = 1 OR t.section_id = ? OR c.section_id = ?)
        ORDER BY t.created_at DESC`
     )
@@ -851,6 +850,9 @@ router.patch("/tasks/:id", async (req, res) => {
     req.body?.attachments !== undefined;
 
   if (hasMetaUpdate) {
+    if (!row.case_id || row.kind === "general") {
+      return updateGeneralTask(req, res, row);
+    }
     const caseRow = await db
       .prepare(`SELECT id, title, status, attachments, section_id, subsection_id FROM cases WHERE id = ? AND deleted_at IS NULL`)
       .get(row.case_id);
@@ -1038,8 +1040,149 @@ router.delete("/tasks/:id", async (req, res) => {
   res.json({ message: "تم حذف المهمة." });
 });
 
+async function createGeneralTask(req, res) {
+  const title = String(req.body?.title || "").trim();
+  const dueAt = normalizeDueAt(req.body?.due_at);
+  const assignedTo = String(req.body?.assigned_to || "");
+  const admin = isAdminOnly(req.user);
+  const managed = isSectionManager(req.user) ? await getManagedSection(req.user.id) : null;
+
+  if (!admin && !managed) {
+    return res.status(403).json({ error: "المهام العامة يضيفها المدير أو مدير القسم." });
+  }
+  if (!title) {
+    return res.status(400).json({ error: "عنوان المهمة مطلوب." });
+  }
+  if (!assignedTo) {
+    return res.status(400).json({ error: "يجب اختيار المعيّن." });
+  }
+
+  const assignee = await db.prepare(`SELECT id, role, status FROM users WHERE id = ?`).get(assignedTo);
+  if (!assignee || assignee.status !== "active") {
+    return res.status(400).json({ error: "يجب اختيار حساب نشط." });
+  }
+
+  let sectionId = null;
+  if (managed) {
+    if (assignee.role !== "lawyer" || !(await isUserInSection(assignedTo, managed.id))) {
+      return res.status(400).json({ error: "يجب اختيار محامٍ من قسمك." });
+    }
+    sectionId = managed.id;
+  }
+
+  const taskId = uuid();
+  const assignedAt = new Date().toISOString();
+  await db
+    .prepare(
+      `INSERT INTO tasks (id, case_id, title, assigned_to, status, due_at, created_by, attachments, assigned_at, section_id, kind)
+     VALUES (?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?)`
+    )
+    .run(taskId, null, title, assignedTo, dueAt, req.user.id, [], assignedAt, sectionId, "general");
+
+  await sendTaskAssignedPush(assignedTo, { id: taskId, title, due_at: dueAt });
+
+  await writeAudit({
+    userId: req.user.id,
+    action: "task_created",
+    entityType: "task",
+    entityId: taskId,
+    metadata: { title, kind: "general", assigned_to: assignedTo, section_id: sectionId },
+    ip: req.ip,
+  });
+
+  res.status(201).json({
+    task: await enrichTask({
+      id: taskId,
+      case_id: null,
+      kind: "general",
+      title,
+      assigned_to: assignedTo,
+      status: "open",
+      due_at: dueAt,
+      attachments: [],
+      section_id: sectionId,
+      assigned_at: assignedAt,
+      created_at: assignedAt,
+    }),
+    message: "تم إنشاء المهمة العامة.",
+  });
+}
+
+async function updateGeneralTask(req, res, row) {
+  const admin = isAdminOnly(req.user);
+  const managed = isSectionManager(req.user) ? await getManagedSection(req.user.id) : null;
+  const ownsSection = Boolean(managed && row.section_id === managed.id);
+  if (!admin && !ownsSection) {
+    return res.status(403).json({ error: "غير مصرح بتعديل المهمة." });
+  }
+
+  let title = row.title;
+  let assignedTo = row.assigned_to;
+  let dueAt = row.due_at ?? null;
+
+  if (req.body?.title !== undefined) {
+    title = String(req.body.title || "").trim();
+    if (!title) {
+      return res.status(400).json({ error: "عنوان المهمة مطلوب." });
+    }
+  }
+
+  if (req.body?.assigned_to !== undefined) {
+    assignedTo = String(req.body.assigned_to || "");
+    const assignee = await db.prepare(`SELECT id, role, status FROM users WHERE id = ?`).get(assignedTo);
+    if (!assignee || assignee.status !== "active") {
+      return res.status(400).json({ error: "يجب اختيار حساب نشط." });
+    }
+    if (managed && !admin) {
+      if (assignee.role !== "lawyer" || !(await isUserInSection(assignedTo, managed.id))) {
+        return res.status(400).json({ error: "يجب اختيار محامٍ من قسمك." });
+      }
+    }
+  }
+
+  if (req.body?.due_at !== undefined) {
+    dueAt = normalizeDueAt(req.body.due_at);
+  }
+
+  const reassigned = assignedTo !== row.assigned_to;
+  const assignedAt = reassigned ? new Date().toISOString() : row.assigned_at || row.created_at;
+  await db
+    .prepare(
+      `UPDATE tasks SET title = ?, assigned_to = ?, due_at = ?, reminder_sent_at = NULL, assigned_at = ? WHERE id = ?`
+    )
+    .run(title, assignedTo, dueAt, assignedAt, row.id);
+
+  if (reassigned) {
+    await sendTaskAssignedPush(assignedTo, { id: row.id, title, due_at: dueAt });
+  }
+
+  await writeAudit({
+    userId: req.user.id,
+    action: "task_updated",
+    entityType: "task",
+    entityId: row.id,
+    metadata: { title, kind: "general", assigned_to: assignedTo },
+    ip: req.ip,
+  });
+
+  return res.json({
+    task: await enrichTask({
+      ...row,
+      kind: "general",
+      title,
+      assigned_to: assignedTo,
+      due_at: dueAt,
+      assigned_at: assignedAt,
+    }),
+    message: "تم تحديث المهمة.",
+  });
+}
+
 router.post("/tasks", async (req, res) => {
   try {
+    if (String(req.body?.kind || "") === "general") {
+      return createGeneralTask(req, res);
+    }
     const caseId = String(req.body?.case_id || "");
     const title = String(req.body?.title || "").trim();
     const dueAt = normalizeDueAt(req.body?.due_at);

@@ -826,7 +826,8 @@ function runQuery(dbRef, sql, params, mutate) {
     const hasAssignedAt = lower.includes("assigned_at");
     const row = {
       id: params[0],
-      case_id: params[1],
+      case_id: params[1] || null,
+      kind: params.length >= 10 ? params[9] || "case" : "case",
       title: params[2],
       assigned_to: params[3],
       status: "open",
@@ -1497,15 +1498,19 @@ function runQuery(dbRef, sql, params, mutate) {
       .filter((t) => {
         if (t.deleted_at || t.status !== "open") return false;
         if (!t.due_at || t.reminder_sent_at || !t.assigned_to) return false;
-        const caseRow = dbRef.data.cases.find((c) => c.id === t.case_id);
-        return caseRow && !caseRow.deleted_at;
+        const general = t.kind === "general" || !t.case_id;
+        const caseRow = t.case_id ? dbRef.data.cases.find((c) => c.id === t.case_id) : null;
+        return general || (caseRow && !caseRow.deleted_at);
       })
       .map((t) => ({
         id: t.id,
         title: t.title,
         due_at: t.due_at,
         assigned_to: t.assigned_to,
-        case_title: dbRef.data.cases.find((c) => c.id === t.case_id)?.title || "",
+        case_title:
+          t.kind === "general" || !t.case_id
+            ? "مهمة عامة"
+            : dbRef.data.cases.find((c) => c.id === t.case_id)?.title || "",
       }));
   }
 
@@ -1516,17 +1521,22 @@ function runQuery(dbRef, sql, params, mutate) {
     return dbRef.data.tasks
       .filter((t) => {
         if (t.deleted_at) return false;
-        const caseRow = dbRef.data.cases.find((c) => c.id === t.case_id);
-        if (!caseRow || caseRow.deleted_at || caseRow.status === "archived") return false;
+        const general = t.kind === "general" || !t.case_id;
+        const caseRow = t.case_id ? dbRef.data.cases.find((c) => c.id === t.case_id) : null;
+        if (!general && (!caseRow || caseRow.deleted_at || caseRow.status === "archived")) return false;
         return (
           isAdmin ||
           t.assigned_to === userId ||
-          (sectionId && (t.section_id === sectionId || caseRow.section_id === sectionId))
+          (sectionId && (t.section_id === sectionId || (!general && caseRow?.section_id === sectionId)))
         );
       })
       .map((t) => ({
         ...t,
-        case_title: dbRef.data.cases.find((c) => c.id === t.case_id)?.title || "",
+        kind: t.kind === "general" || !t.case_id ? "general" : "case",
+        case_title:
+          t.kind === "general" || !t.case_id
+            ? "مهمة عامة"
+            : dbRef.data.cases.find((c) => c.id === t.case_id)?.title || "",
       }))
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
   }

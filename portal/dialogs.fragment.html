@@ -101,7 +101,15 @@
   <form id="addTaskForm" class="portal-dialog-form portal-form" novalidate>
     <h2>إضافة مهمة</h2>
     <div id="addTaskAlert" class="portal-alert portal-alert--error" hidden></div>
-    <label>
+    <div class="portal-mode-group" id="taskKindField" hidden>
+      <span class="portal-filter-label">التصنيف</span>
+      <div class="portal-mode-toggle" role="group" aria-label="تصنيف المهمة">
+        <button type="button" class="portal-mode-toggle-btn is-active" id="addTaskKindCaseBtn">قضية</button>
+        <button type="button" class="portal-mode-toggle-btn" id="addTaskKindGeneralBtn">مهمة عامة</button>
+      </div>
+      <p class="portal-field-hint" id="addTaskKindHint" hidden>غير مرتبطة بقضية.</p>
+    </div>
+    <label id="taskCaseField">
       <span>القضية</span>
       <select name="case_id" id="taskCaseSelect" required></select>
     </label>
@@ -139,7 +147,7 @@
     <input type="hidden" name="task_id" id="editTaskId" />
     <div id="editTaskAlert" class="portal-alert portal-alert--error" hidden></div>
     <div class="portal-detail-row">
-      <span>القضية</span>
+      <span id="editTaskCaseLabel">القضية</span>
       <strong id="editTaskCaseTitle">—</strong>
     </div>
     <div class="portal-task-case-attachments" id="editTaskCaseAttachmentsWrap" hidden>

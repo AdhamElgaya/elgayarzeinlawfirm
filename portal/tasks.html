@@ -85,6 +85,14 @@
                   <button type="button" class="portal-mode-toggle-btn" id="taskScopeAllBtn">كل المهام</button>
                 </div>
               </div>
+              <div class="portal-mode-group" id="taskKindGroup">
+                <span class="portal-filter-label">التصنيف</span>
+                <div class="portal-mode-toggle" role="group" aria-label="تصنيف المهام">
+                  <button type="button" class="portal-mode-toggle-btn is-active" id="taskKindAllBtn">الكل</button>
+                  <button type="button" class="portal-mode-toggle-btn" id="taskKindCaseBtn">قضايا</button>
+                  <button type="button" class="portal-mode-toggle-btn" id="taskKindGeneralBtn">عامة</button>
+                </div>
+              </div>
               <div class="portal-mode-group">
                 <span class="portal-filter-label">متى</span>
                 <div class="portal-mode-toggle" role="group" aria-label="عرض المهام">
@@ -128,7 +136,7 @@
     <script src="api-config.js?v=4"></script>
     <script src="portal.js?v=29"></script>
     <script src="portal-nav.js?v=30"></script>
-    <script src="portal-shared.js?v=81"></script>
+    <script src="portal-shared.js?v=82"></script>
     <script>PortalDash.boot("tasks");</script>
   </body>
 </html>
