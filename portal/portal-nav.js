@@ -7,6 +7,7 @@ const PortalNav = (() => {
     tasks: '<path d="M9 7h11M9 12h11M9 17h11" /><path d="M4.5 7l1.2 1.2L7.8 6M4.5 12l1.2 1.2L7.8 11M4.5 17l1.2 1.2L7.8 16" />',
     calendar: '<path d="M6 4.5v3M18 4.5v3M4.5 8.5h15" /><path d="M5 6.5h14a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1Z" /><path d="M8 12h3M13 12h3M8 16h3" />',
     attachments: '<path d="M15.5 7.5l-7.2 7.2a2.4 2.4 0 1 0 3.4 3.4l7.6-7.6a3.6 3.6 0 0 0-5.1-5.1L6.6 12.8" />',
+    powers: '<path d="M7 3.5h7.5L19 8v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1Z" /><path d="M14 3.5V8h5" /><path d="M9 12.5h6M9 16h4" />',
     sections: '<path d="M5 9.5V20h14V9.5" /><path d="M3.5 9.5h17L12 3.5 3.5 9.5Z" /><path d="M10 20v-6h4v6" />',
     admin: '<path d="M12 12.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" /><path d="M5 20v-1.1A5.5 5.5 0 0 1 10.5 13.5h3A5.5 5.5 0 0 1 19 18.9V20" /><path d="M18.5 7.5v3M20 9h-3" />',
     profile: '<path d="M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" /><path d="M5 20v-1.2A5.5 5.5 0 0 1 10.5 13.4h3A5.5 5.5 0 0 1 19 18.8V20" />',
@@ -27,6 +28,19 @@ const PortalNav = (() => {
 
   function init(user) {
     const page = document.body.dataset.portalPage || "";
+    const navLinksEarly = document.getElementById("adminNavLinks");
+    if (navLinksEarly && !navLinksEarly.querySelector('[data-nav="powers"]')) {
+      const powersLink = document.createElement("a");
+      powersLink.className = "portal-nav-link";
+      powersLink.href = "powers.html";
+      powersLink.dataset.nav = "powers";
+      powersLink.setAttribute("data-admin-only", "");
+      powersLink.hidden = true;
+      powersLink.textContent = "التوكيلات";
+      const clientsLink = navLinksEarly.querySelector('[data-nav="clients"]');
+      if (clientsLink) clientsLink.after(powersLink);
+      else navLinksEarly.append(powersLink);
+    }
     const isAdmin = user?.role === "admin" || user?.role === "assistant";
     const isAdminOnly = user?.role === "admin";
     const showSectionsNav = user?.role === "admin" || user?.role === "assistant" || user?.role === "section_manager";
