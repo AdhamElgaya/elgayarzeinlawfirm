@@ -25,7 +25,16 @@
       </select>
     </label>
     <h3 class="portal-detail-subtitle">مستجدات القضيه</h3>
-    <textarea id="addCaseNotesInput" name="notes" class="portal-detail-notes" rows="4" placeholder="أضف مستجدات عن القضية..."></textarea>
+    <div class="portal-notes-split">
+      <label>
+        <span class="portal-notes-split__label">تاريخ الجلسه</span>
+        <input id="addCaseSessionDateInput" class="portal-session-date" type="date" name="session_date" />
+      </label>
+      <label>
+        <span class="portal-notes-split__label">القرار</span>
+        <textarea id="addCaseNotesInput" name="notes" class="portal-detail-notes" rows="4" placeholder="أضف القرار..."></textarea>
+      </label>
+    </div>
     <h3 class="portal-detail-subtitle">مرفقات القضية</h3>
     <div id="addCaseAttachmentsList" class="portal-attachments"></div>
     <div class="portal-detail-actions portal-detail-actions--case">

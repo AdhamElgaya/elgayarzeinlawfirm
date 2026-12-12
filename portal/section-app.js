@@ -715,8 +715,17 @@ const SectionPage = (() => {
       }
       <div class="portal-detail-row"><span>المسؤول</span><strong>${Portal.escapeHtml(caseResponsibleLabel(item))}</strong></div>
       <div class="portal-detail-row"><span>الحالة</span><strong>${Portal.statusLabel(item.status)}</strong></div>
-      <h3 class="portal-detail-subtitle">ملاحظات</h3>
-      <p class="portal-detail-text">${item.notes ? Portal.escapeHtml(item.notes) : "لا توجد ملاحظات."}</p>
+      <h3 class="portal-detail-subtitle">مستجدات القضيه</h3>
+      ${(() => {
+        const text = String(item.notes || "");
+        const match = text.match(/^تاريخ الجلسه: (\d{4}-\d{2}-\d{2})\n---\n([\s\S]*)$/);
+        const sessionDate = match ? match[1] : "";
+        const decision = match ? match[2] : text;
+        return `<div class="portal-notes-split">
+          <div><span class="portal-notes-split__label">تاريخ الجلسه</span><p class="portal-detail-text">${sessionDate ? Portal.escapeHtml(sessionDate) : "—"}</p></div>
+          <div><span class="portal-notes-split__label">القرار</span><p class="portal-detail-text">${decision ? Portal.escapeHtml(decision) : "لا توجد مستجدات."}</p></div>
+        </div>`;
+      })()}
       <h3 class="portal-detail-subtitle">المرفقات</h3>
       <div class="portal-attachments" id="sectionAttachmentsList">
         ${attachments.length ? attachments.map(savedAttachmentRow).join("") : '<p class="portal-detail-empty">لا توجد مرفقات.</p>'}

@@ -1498,11 +1498,7 @@ const PortalDash = (() => {
           <h3 class="portal-detail-subtitle">الوضع الحالي</h3>
           ${latestHtml}
           <h3 class="portal-detail-subtitle">مستجدات القضيه</h3>
-          ${
-            canEdit
-              ? `<textarea id="caseNotesInput" class="portal-detail-notes" rows="4" placeholder="أضف مستجدات عن القضية...">${Portal.escapeHtml(c.notes || "")}</textarea>`
-              : `<p class="portal-detail-text">${c.notes ? Portal.escapeHtml(c.notes) : "لا توجد مستجدات."}</p>`
-          }
+          ${caseNotesFields(c, canEdit)}
           <div class="portal-case-files">
             <div class="portal-case-files__head">
               <button type="button" class="portal-case-files__toggle" id="caseFilesToggle" aria-expanded="false" aria-controls="caseFilesPanel">
@@ -1931,14 +1927,66 @@ const PortalDash = (() => {
     return caseSaveTail;
   }
 
+  function splitStoredNotes(notes) {
+    const text = String(notes || "");
+    const match = text.match(/^تاريخ الجلسه: (\d{4}-\d{2}-\d{2})\n---\n([\s\S]*)$/);
+    if (!match) return { sessionDate: "", decision: text };
+    return { sessionDate: match[1], decision: match[2] };
+  }
+
+  function joinStoredNotes(sessionDate, decision) {
+    const date = String(sessionDate || "").trim();
+    const body = String(decision ?? "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return body;
+    return `تاريخ الجلسه: ${date}\n---\n${body}`;
+  }
+
+  function formatSessionDate(value) {
+    const text = String(value || "").trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+    const [year, month, day] = text.split("-").map(Number);
+    const date = new Date(year, month - 1, day);
+    if (Number.isNaN(date.getTime())) return text;
+    return date.toLocaleDateString("ar-EG");
+  }
+
+  function caseNotesFields(c, canEdit) {
+    const stored = splitStoredNotes(c?.notes);
+    if (!canEdit) {
+      return `<div class="portal-notes-split">
+        <div>
+          <span class="portal-notes-split__label">تاريخ الجلسه</span>
+          <p class="portal-detail-text">${stored.sessionDate ? Portal.escapeHtml(formatSessionDate(stored.sessionDate)) : "—"}</p>
+        </div>
+        <div>
+          <span class="portal-notes-split__label">القرار</span>
+          <p class="portal-detail-text">${stored.decision ? Portal.escapeHtml(stored.decision) : "لا توجد مستجدات."}</p>
+        </div>
+      </div>`;
+    }
+    return `<div class="portal-notes-split">
+      <label>
+        <span class="portal-notes-split__label">تاريخ الجلسه</span>
+        <input id="caseSessionDateInput" class="portal-session-date" type="date" value="${Portal.escapeHtml(stored.sessionDate)}" />
+      </label>
+      <label>
+        <span class="portal-notes-split__label">القرار</span>
+        <textarea id="caseNotesInput" class="portal-detail-notes" rows="4" placeholder="أضف القرار...">${Portal.escapeHtml(stored.decision)}</textarea>
+      </label>
+    </div>`;
+  }
+
   function bindCaseNotesAutosave(root) {
     const notes = root.querySelector("#caseNotesInput");
+    const sessionDate = root.querySelector("#caseSessionDateInput");
     const caseId = root.querySelector("[data-case-id]")?.dataset.caseId;
-    if (!notes || !caseId) return;
-    notes.addEventListener("input", () => {
+    if ((!notes && !sessionDate) || !caseId) return;
+    const schedule = () => {
       window.clearTimeout(caseNotesTimer);
       caseNotesTimer = window.setTimeout(() => queueCaseSave(caseId), 700);
-    });
+    };
+    notes?.addEventListener("input", schedule);
+    sessionDate?.addEventListener("change", schedule);
   }
 
   function bindCaseInlineAutosave(root) {
@@ -2022,7 +2070,10 @@ const PortalDash = (() => {
     const alertEl = document.getElementById("caseDetailAlert");
     const saveBtn = document.getElementById("saveCaseBtn");
     Portal.hideAlert(alertEl);
-    const notes = document.getElementById("caseNotesInput")?.value || "";
+    const notes = joinStoredNotes(
+      document.getElementById("caseSessionDateInput")?.value || "",
+      document.getElementById("caseNotesInput")?.value || ""
+    );
 
     if (saveBtn) {
       saveBtn.disabled = true;
@@ -2561,7 +2612,10 @@ const PortalDash = (() => {
 
       const submitBtn = document.getElementById("saveAddCaseBtn");
       const attachmentsRoot = document.getElementById("addCaseAttachmentsList");
-      const notes = document.getElementById("addCaseNotesInput")?.value?.trim() || "";
+      const notes = joinStoredNotes(
+        document.getElementById("addCaseSessionDateInput")?.value || "",
+        document.getElementById("addCaseNotesInput")?.value?.trim() || ""
+      );
 
       if (submitBtn) {
         submitBtn.disabled = true;
@@ -3538,7 +3592,7 @@ const PortalDash = (() => {
       return;
     }
     try {
-      const res = await fetch("dialogs.fragment.html?v=35");
+      const res = await fetch("dialogs.fragment.html?v=36");
       if (res.ok) {
         document.body.insertAdjacentHTML("beforeend", await res.text());
         bindDialogRefs();
