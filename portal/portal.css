@@ -3120,6 +3120,20 @@ html[data-theme="light"] .portal-case-sheet select.portal-case-inline {
   color: var(--portal-red-ink);
 }
 
+.portal-file-menu a.portal-file-menu__item {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+  text-decoration: none;
+}
+
 .portal-page .portal-attachment-row--saved input.portal-attachment-name-input[type="text"] {
   width: 100%;
   min-width: 0;

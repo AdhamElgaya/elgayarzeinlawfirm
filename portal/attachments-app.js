@@ -66,14 +66,14 @@ const AttachmentsPage = (() => {
               </button>
               <div class="portal-file-menu" role="menu" hidden>
                 ${
-                  canAdmin && item.id
-                    ? `<button type="button" class="portal-file-menu__item portal-file-menu__item--danger" role="menuitem" data-action="delete-attachment" data-id="${Portal.escapeHtml(item.id)}" data-label="${Portal.escapeHtml(label)}">حذف</button>`
-                    : ""
-                }
-                ${href ? `<a class="portal-file-menu__item portal-attachment-download-link" role="menuitem" href="${Portal.escapeHtml(href)}">تنزيل</a>` : ""}
-                ${
                   viewHref
                     ? `<button type="button" class="portal-file-menu__item" role="menuitem" data-action="view-attachment" data-view-url="${Portal.escapeHtml(viewHref)}" data-mime-type="${Portal.escapeHtml(item.mimeType || "")}" data-original-name="${Portal.escapeHtml(item.originalName || "")}" data-filename="${Portal.escapeHtml(item.filename || "")}" data-label="${Portal.escapeHtml(label)}">معاينة</button>`
+                    : ""
+                }
+                ${href ? `<a class="portal-file-menu__item" role="menuitem" href="${Portal.escapeHtml(href)}">تنزيل</a>` : ""}
+                ${
+                  canAdmin && item.id
+                    ? `<button type="button" class="portal-file-menu__item portal-file-menu__item--danger" role="menuitem" data-action="delete-attachment" data-id="${Portal.escapeHtml(item.id)}" data-label="${Portal.escapeHtml(label)}">حذف</button>`
                     : ""
                 }
               </div>

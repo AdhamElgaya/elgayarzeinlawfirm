@@ -1206,14 +1206,14 @@ const PortalDash = (() => {
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>
         </button>
         <div class="portal-file-menu" role="menu" hidden>
-          ${canDelete ? `<button type="button" class="portal-file-menu__item portal-file-menu__item--danger portal-attachment-remove" data-saved="1" role="menuitem">حذف</button>` : ""}
-          ${href ? `<a class="portal-file-menu__item" role="menuitem" href="${Portal.escapeHtml(href)}">تنزيل</a>` : ""}
           ${
             canView
               ? `<button type="button" class="portal-file-menu__item" role="menuitem" data-action="view-attachment" data-view-url="${Portal.escapeHtml(viewHref)}" data-mime-type="${Portal.escapeHtml(mimeType)}" data-original-name="${Portal.escapeHtml(originalName)}" data-filename="${Portal.escapeHtml(filename)}" data-label="${Portal.escapeHtml(label)}">معاينة</button>`
               : ""
           }
+          ${href ? `<a class="portal-file-menu__item" role="menuitem" href="${Portal.escapeHtml(href)}">تنزيل</a>` : ""}
           ${canRename ? `<button type="button" class="portal-file-menu__item" role="menuitem" data-action="rename-attachment">تعديل</button>` : ""}
+          ${canDelete ? `<button type="button" class="portal-file-menu__item portal-file-menu__item--danger portal-attachment-remove" data-saved="1" role="menuitem">حذف</button>` : ""}
         </div>
       </div>
     </div>`;
