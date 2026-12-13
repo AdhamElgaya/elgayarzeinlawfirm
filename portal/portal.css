@@ -5078,9 +5078,9 @@ html {
   .portal-page .portal-btn-sm:not(.portal-header-cta),
   .portal-page .portal-btn-danger,
   .portal-page .btn {
-    min-height: 1.75rem;
-    padding: 0.15rem 0.6rem;
-    font-size: 0.75rem;
+    min-height: 2.2rem;
+    padding: 0.28rem 0.85rem;
+    font-size: 0.84rem;
     line-height: 1.2;
   }
 
@@ -5096,10 +5096,10 @@ html {
   .portal-user-item__actions .portal-btn-sm,
   .portal-user-item__actions .portal-btn-danger {
     flex: 0 0 auto;
-    min-height: 1.65rem;
+    min-height: 2.2rem;
     min-width: 0;
-    padding: 0.12rem 0.7rem;
-    font-size: 0.72rem;
+    padding: 0.28rem 0.9rem;
+    font-size: 0.84rem;
   }
 
   .portal-page .portal-nav-toggle,
@@ -5111,11 +5111,11 @@ html {
   .portal-page .portal-attachment-view-btn,
   .portal-page .portal-attachment-download-link {
     box-sizing: border-box;
-    width: 1.9rem;
-    height: 1.9rem;
-    min-width: 1.9rem;
-    min-height: 1.9rem;
-    flex-basis: 1.9rem;
+    width: 2.35rem;
+    height: 2.35rem;
+    min-width: 2.35rem;
+    min-height: 2.35rem;
+    flex-basis: 2.35rem;
   }
 
   .portal-page .portal-nav-toggle svg,
@@ -5126,27 +5126,27 @@ html {
   .portal-page .portal-attachment-view-btn svg,
   .portal-page .portal-attachment-download-link svg,
   .portal-page .portal-add-btn svg {
-    width: 0.9rem;
-    height: 0.9rem;
+    width: 1.05rem;
+    height: 1.05rem;
   }
 
   .portal-page .portal-header-cta {
     padding: 0;
     font-size: 0;
-    background-size: 0.9rem 0.9rem;
+    background-size: 1.05rem 1.05rem;
   }
 
   .portal-date-nav {
-    min-height: 1.9rem;
+    min-height: 2.35rem;
   }
 
   .portal-date-nav-btn {
-    width: 1.9rem;
+    width: 2.35rem;
   }
 
   .portal-date-nav-btn svg {
-    width: 0.9rem;
-    height: 0.9rem;
+    width: 1.05rem;
+    height: 1.05rem;
   }
 
   .portal-date-nav input[type="date"] {
