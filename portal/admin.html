@@ -401,10 +401,10 @@
                 ${userPlaceHtml(u)}
               </div>
               <div class="portal-user-item__actions">
-                <button type="button" class="portal-btn-sm" data-edit-user="${u.id}">تعديل</button>
+                <button type="button" class="portal-detail-icon" data-edit-user="${u.id}" title="تعديل" aria-label="تعديل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z" stroke-linejoin="round"/><path d="M13.5 6.5l3 3" stroke-linecap="round"/></svg></button>
                 ${
                   u.id !== currentAdminId && currentUserRole === "admin"
-                    ? `<button type="button" class="portal-btn-danger" data-delete-user="${u.id}" data-user-name="${Portal.escapeHtml(u.name)}">حذف</button>`
+                    ? `<button type="button" class="portal-detail-icon portal-detail-icon--danger" data-delete-user="${u.id}" data-user-name="${Portal.escapeHtml(u.name)}" title="حذف" aria-label="حذف"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M8 7l1 13h6l1-13" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
                     : ""
                 }
               </div>
