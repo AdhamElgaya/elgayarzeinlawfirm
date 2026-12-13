@@ -819,11 +819,11 @@ const PortalDash = (() => {
   }
 
   function deleteBtn(action, id, label = "حذف") {
-    return `<button type="button" class="portal-btn-danger" data-action="${action}" data-id="${id}">${label}</button>`;
+    return `<button type="button" class="portal-detail-icon portal-detail-icon--danger" data-action="${action}" data-id="${id}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M8 7l1 13h6l1-13" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
   }
 
   function editBtn(action, id, label = "تعديل") {
-    return `<button type="button" class="portal-btn-ghost portal-btn-ghost--sm" data-action="${action}" data-id="${id}">${label}</button>`;
+    return `<button type="button" class="portal-detail-icon" data-action="${action}" data-id="${id}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z" stroke-linejoin="round"/><path d="M13.5 6.5l3 3" stroke-linecap="round"/></svg></button>`;
   }
 
   function archiveBtn(action, id, label = "أرشفة") {
@@ -1753,7 +1753,7 @@ const PortalDash = (() => {
             <div class="portal-detail-head-actions">
               ${canEditTask ? editBtn("edit-task", t.id) : ""}
               ${canDeleteTask ? deleteBtn("delete-task", t.id) : ""}
-              <button type="button" class="portal-btn-ghost portal-btn-ghost--sm" id="closeDetailBtn">إغلاق</button>
+              <button type="button" class="portal-detail-icon" id="closeDetailBtn" title="إغلاق" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></button>
             </div>
           </div>
           ${detailRow(generalTask ? "التصنيف" : "القضية", Portal.escapeHtml(generalTask ? "مهمة عامة" : t.case_title || "—"))}

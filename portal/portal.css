@@ -2861,14 +2861,14 @@ html[data-theme="light"] .portal-case-sheet select.portal-case-inline {
   cursor: progress;
 }
 
-.portal-detail-head--client .portal-detail-icon--danger {
+.portal-page .portal-detail-icon--danger {
   border-color: var(--portal-red-line);
   background: var(--portal-red-fill);
   color: var(--portal-red-ink);
 }
 
-.portal-detail-head--client .portal-detail-icon--danger:hover,
-.portal-detail-head--client .portal-detail-icon--danger:focus-visible {
+.portal-page .portal-detail-icon--danger:hover,
+.portal-page .portal-detail-icon--danger:focus-visible {
   background: var(--portal-red-fill-strong);
   border-color: var(--portal-red-line-strong);
   color: var(--portal-red-ink-hover);
@@ -5912,8 +5912,8 @@ html[data-theme="light"] .portal-page .portal-detail-icon:focus-visible {
   color: #6e4e16;
 }
 
-html[data-theme="light"] .portal-detail-head--client .portal-detail-icon--danger:hover,
-html[data-theme="light"] .portal-detail-head--client .portal-detail-icon--danger:focus-visible {
+html[data-theme="light"] .portal-page .portal-detail-icon--danger:hover,
+html[data-theme="light"] .portal-page .portal-detail-icon--danger:focus-visible {
   background: var(--portal-red-fill-strong);
   border-color: var(--portal-red-line-strong);
   color: var(--portal-red-ink-hover);
