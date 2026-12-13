@@ -766,6 +766,14 @@ const SectionPage = (() => {
     }
   }
 
+  function openCaseFromSubsection(caseId) {
+    if (currentUser?.role === "section_manager" && openSubsectionId && !isInboxView()) {
+      window.location.href = `case.html?id=${encodeURIComponent(caseId)}`;
+      return true;
+    }
+    return false;
+  }
+
   function setSelected(caseId, pushUrl = true) {
     selectedId = caseId || "";
     if (selectedId && hasSubsectionBoxes()) {
@@ -896,7 +904,7 @@ const SectionPage = (() => {
         return;
       }
       const row = event.target.closest("[data-case-id]");
-      if (row) setSelected(row.dataset.caseId);
+      if (row && !openCaseFromSubsection(row.dataset.caseId)) setSelected(row.dataset.caseId);
     });
     casesMount?.addEventListener("keydown", (event) => {
       if (event.target.closest("select")) return;
@@ -910,7 +918,7 @@ const SectionPage = (() => {
       const row = event.target.closest("[data-case-id]");
       if (!row) return;
       event.preventDefault();
-      setSelected(row.dataset.caseId);
+      if (!openCaseFromSubsection(row.dataset.caseId)) setSelected(row.dataset.caseId);
     });
     casesMount?.addEventListener("change", async (event) => {
       const assignSelect = event.target.closest("[data-assign-ss]");
