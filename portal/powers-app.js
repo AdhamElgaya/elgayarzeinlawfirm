@@ -68,24 +68,23 @@ const PowersPage = (() => {
         const doc = row.doc;
         const href = attachmentHref(doc);
         const viewHref = href ? `${href}?view=1` : "";
-        const label = "توكيل";
+        const label = row.clientName || "موكل";
         return `<li class="portal-list-item">
           <div class="portal-list-item__row">
             <div class="portal-list-item__content">
               <div class="portal-list-item__head"><strong>${Portal.escapeHtml(label)}</strong></div>
-              <span class="portal-list-item__meta">الموكل: ${Portal.escapeHtml(row.clientName)}</span>
             </div>
             <div class="portal-task-attachment-item__actions">
               ${
                 viewHref
-                  ? `<button type="button" class="portal-attachment-view-btn" data-action="view-attachment" data-view-url="${Portal.escapeHtml(viewHref)}" data-mime-type="${Portal.escapeHtml(doc.mimeType || "")}" data-original-name="${Portal.escapeHtml(doc.originalName || "")}" data-filename="${Portal.escapeHtml(doc.filename || "")}" data-label="${Portal.escapeHtml(row.clientName)}" title="معاينة" aria-label="معاينة توكيل ${Portal.escapeHtml(row.clientName)}">
+                  ? `<button type="button" class="portal-attachment-view-btn" data-action="view-attachment" data-view-url="${Portal.escapeHtml(viewHref)}" data-mime-type="${Portal.escapeHtml(doc.mimeType || "")}" data-original-name="${Portal.escapeHtml(doc.originalName || "")}" data-filename="${Portal.escapeHtml(doc.filename || "")}" data-label="${Portal.escapeHtml(row.clientName)}" title="معاينة" aria-label="معاينة ${Portal.escapeHtml(row.clientName)}">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/></svg>
                     </button>`
                   : ""
               }
               ${
                 href
-                  ? `<a class="portal-attachment-download-link" href="${Portal.escapeHtml(href)}" title="تنزيل" aria-label="تنزيل توكيل ${Portal.escapeHtml(row.clientName)}">
+                  ? `<a class="portal-attachment-download-link" href="${Portal.escapeHtml(href)}" title="تنزيل" aria-label="تنزيل ${Portal.escapeHtml(row.clientName)}">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4M5 20h14" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     </a>`
                   : ""
@@ -99,7 +98,7 @@ const PowersPage = (() => {
 
   async function openPreview(viewUrl, mimeType, label, originalName = "", filename = "") {
     if (!viewUrl || !previewDialog || !previewBody) return;
-    previewTitle.textContent = label ? `توكيل ${label}` : "معاينة التوكيل";
+    previewTitle.textContent = label || "معاينة";
     previewBody.innerHTML = `<p class="portal-detail-loading">جاري تحميل المعاينة...</p>`;
     previewDialog.showModal();
     const guessedType = guessMime(mimeType, originalName, filename, label);
