@@ -60,28 +60,23 @@ const AttachmentsPage = (() => {
           <td>${Portal.escapeHtml(sections)}</td>
           <td>${caseTitle}</td>
           <td>
-            <div class="portal-attachment-actions">
-              ${
-                viewHref
-                  ? `<button type="button" class="portal-attachment-view-btn" data-action="view-attachment" data-view-url="${Portal.escapeHtml(viewHref)}" data-mime-type="${Portal.escapeHtml(item.mimeType || "")}" data-original-name="${Portal.escapeHtml(item.originalName || "")}" data-filename="${Portal.escapeHtml(item.filename || "")}" data-label="${Portal.escapeHtml(label)}" title="معاينة" aria-label="معاينة ${Portal.escapeHtml(label)}">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/></svg>
-                    </button>`
-                  : ""
-              }
-              ${
-                href
-                  ? `<a class="portal-attachment-download-link" href="${Portal.escapeHtml(href)}" title="تنزيل" aria-label="تنزيل ${Portal.escapeHtml(label)}">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4M5 20h14" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </a>`
-                  : ""
-              }
-              ${
-                canAdmin && item.id
-                  ? `<button type="button" class="portal-attachment-delete-btn" data-action="delete-attachment" data-id="${Portal.escapeHtml(item.id)}" data-label="${Portal.escapeHtml(label)}" title="حذف نهائي" aria-label="حذف نهائي ${Portal.escapeHtml(label)}">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M8 7l1 13h6l1-13" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </button>`
-                  : ""
-              }
+            <div class="portal-attachment-actions portal-attachment-saved-actions">
+              <button type="button" class="portal-detail-icon portal-file-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-label="إجراءات ${Portal.escapeHtml(label)}">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>
+              </button>
+              <div class="portal-file-menu" role="menu" hidden>
+                ${
+                  canAdmin && item.id
+                    ? `<button type="button" class="portal-file-menu__item portal-file-menu__item--danger" role="menuitem" data-action="delete-attachment" data-id="${Portal.escapeHtml(item.id)}" data-label="${Portal.escapeHtml(label)}">حذف</button>`
+                    : ""
+                }
+                ${href ? `<a class="portal-file-menu__item portal-attachment-download-link" role="menuitem" href="${Portal.escapeHtml(href)}">تنزيل</a>` : ""}
+                ${
+                  viewHref
+                    ? `<button type="button" class="portal-file-menu__item" role="menuitem" data-action="view-attachment" data-view-url="${Portal.escapeHtml(viewHref)}" data-mime-type="${Portal.escapeHtml(item.mimeType || "")}" data-original-name="${Portal.escapeHtml(item.originalName || "")}" data-filename="${Portal.escapeHtml(item.filename || "")}" data-label="${Portal.escapeHtml(label)}">معاينة</button>`
+                    : ""
+                }
+              </div>
             </div>
           </td>
         </tr>`;
@@ -241,11 +236,40 @@ const AttachmentsPage = (() => {
     }
     row.querySelectorAll("[data-label]").forEach((el) => {
       el.dataset.label = label;
-      if (el.dataset.action === "delete-attachment") el.setAttribute("aria-label", `حذف نهائي ${label}`);
-      if (el.dataset.action === "view-attachment") el.setAttribute("aria-label", `معاينة ${label}`);
     });
-    const download = row.querySelector(".portal-attachment-download-link");
-    if (download) download.setAttribute("aria-label", `تنزيل ${label}`);
+    const menuBtn = row.querySelector(".portal-file-menu-btn");
+    if (menuBtn) menuBtn.setAttribute("aria-label", `إجراءات ${label}`);
+  }
+
+  function closeFileMenus() {
+    document.querySelectorAll(".portal-file-menu").forEach((menu) => {
+      menu.hidden = true;
+      menu.style.position = "";
+      menu.style.top = "";
+      menu.style.left = "";
+      menu.style.bottom = "";
+      menu.style.insetInlineEnd = "";
+      menu.style.zIndex = "";
+      const btn = menu.parentElement?.querySelector(".portal-file-menu-btn");
+      if (btn) btn.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  function placeFileMenu(menu, button) {
+    menu.style.position = "fixed";
+    menu.style.insetInlineEnd = "auto";
+    menu.style.bottom = "auto";
+    menu.style.zIndex = "220";
+    const width = menu.offsetWidth || 140;
+    const height = menu.offsetHeight || 132;
+    const rect = button.getBoundingClientRect();
+    let top = rect.bottom + 4;
+    if (top + height > window.innerHeight - 8) top = Math.max(8, rect.top - height - 4);
+    let left = rect.left;
+    if (left + width > window.innerWidth - 8) left = window.innerWidth - width - 8;
+    if (left < 8) left = 8;
+    menu.style.top = `${top}px`;
+    menu.style.left = `${left}px`;
   }
 
   async function saveAttachmentName(input) {
@@ -310,7 +334,26 @@ const AttachmentsPage = (() => {
       revokePreview();
       if (previewBody) previewBody.innerHTML = "";
     });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeFileMenus();
+    });
     document.body.addEventListener("click", (event) => {
+      const fileMenuBtn = event.target.closest(".portal-file-menu-btn");
+      if (fileMenuBtn) {
+        event.preventDefault();
+        const menu = fileMenuBtn.parentElement?.querySelector(".portal-file-menu");
+        const willOpen = Boolean(menu?.hidden);
+        closeFileMenus();
+        if (menu && willOpen) {
+          menu.hidden = false;
+          fileMenuBtn.setAttribute("aria-expanded", "true");
+          placeFileMenu(menu, fileMenuBtn);
+        }
+        return;
+      }
+      if (event.target.closest(".portal-file-menu")) queueMicrotask(() => closeFileMenus());
+      else closeFileMenus();
+
       const viewBtn = event.target.closest("[data-action='view-attachment']");
       if (viewBtn) {
         event.preventDefault();

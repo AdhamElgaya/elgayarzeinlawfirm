@@ -4187,13 +4187,15 @@ button.portal-back-link {
 }
 
 .portal-attachments-table th:nth-child(4),
-.portal-attachments-table td:nth-child(4) {
-  width: 6.2rem;
-}
-
+.portal-attachments-table td:nth-child(4),
 body.portal-attachments-admin .portal-attachments-table th:nth-child(4),
 body.portal-attachments-admin .portal-attachments-table td:nth-child(4) {
-  width: 11.6rem;
+  width: 4.25rem;
+}
+
+.portal-attachments-table tr:has(.portal-file-menu:not([hidden])) {
+  position: relative;
+  z-index: 6;
 }
 
 .portal-attachment-delete-btn {
