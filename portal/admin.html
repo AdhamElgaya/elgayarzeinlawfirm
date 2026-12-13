@@ -128,6 +128,8 @@
             </div>
           </div>
         </section>
+
+        <section class="portal-panel" id="pushNotifyPanel" hidden></section>
       </div>
     </main>
 
@@ -247,6 +249,7 @@
     <script src="api-config.js?v=4"></script>
     <script src="portal.js?v=29"></script>
     <script src="portal-nav.js?v=31"></script>
+    <script src="portal-push.js?v=3"></script>
     <script>
       const createUserForm = document.getElementById("createUserForm");
       const createUserRole = document.getElementById("createUserRole");
@@ -513,6 +516,7 @@
         if (profileRole) profileRole.textContent = Portal.roleLabel(user.role);
         if (typeof PortalNav !== "undefined") PortalNav.init(user);
         Portal.initThemeToggle();
+        PortalPush.initUi("pushNotifyPanel", { role: user.role });
         Portal.initPasswordToggles(createUserForm);
         Portal.initPasswordToggles(editUserForm);
         createUserRole?.addEventListener("change", syncCreateUserSection);

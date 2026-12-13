@@ -74,6 +74,8 @@
           </div>
         </div>
 
+        <section class="portal-panel" id="pushNotifyPanel" hidden></section>
+
         <div class="portal-card portal-card--wide">
           <h2 class="portal-section-title">معلومات الحساب</h2>
           <div class="portal-detail">
@@ -119,6 +121,7 @@
     <script src="api-config.js?v=4"></script>
     <script src="portal.js?v=29"></script>
     <script src="portal-nav.js?v=31"></script>
+    <script src="portal-push.js?v=3"></script>
     <script>
       const profileName = document.getElementById("profileName");
       const profileUsername = document.getElementById("profileUsername");
@@ -187,6 +190,7 @@
         profileNavLink.hidden = false;
         PortalNav.init(user);
         Portal.initThemeToggle();
+        PortalPush.initUi("pushNotifyPanel", { role: user.role });
       }
 
       boot();

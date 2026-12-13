@@ -122,10 +122,6 @@ const PortalPush = (() => {
     const container = document.getElementById(containerId);
     if (!container) return;
 
-    const userRole = options.role || "";
-    const assigneeNote =
-      userRole === "admin" ? " ستصلك التذكيرات للمهام المعيّنة لك فقط." : "";
-
     ensureManifest();
     await registerServiceWorker();
 
@@ -136,7 +132,7 @@ const PortalPush = (() => {
           <h2>الإشعارات</h2>
         </div>
         <p class="portal-lead portal-lead--compact">
-          هذا المتصفح لا يدعم إشعارات المهام. استخدم Chrome أو Edge على الكمبيوتر، أو على iPhone أضف الموقع إلى الشاشة الرئيسية ثم افتحه من هناك (iOS 16.4+).
+          هذا المتصفح لا يدعم الإشعارات. على iPhone أضف الموقع إلى الشاشة الرئيسية أولاً.
         </p>
       `;
       return;
@@ -181,7 +177,7 @@ const PortalPush = (() => {
           <h2>الإشعارات</h2>
         </div>
         <p class="portal-lead portal-lead--compact">
-          تم حظر الإشعارات من إعدادات المتصفح. فعّلها من إعدادات الموقع ثم أعد تحميل الصفحة.
+          الإشعارات محظورة. فعّلها من إعدادات المتصفح.
         </p>
       `;
       return;
@@ -195,7 +191,7 @@ const PortalPush = (() => {
           <h2>الإشعارات</h2>
         </div>
         <p class="portal-lead portal-lead--compact">
-          الإشعارات مفعّلة على هذا الجهاز (${serverStatus.subscriptions} جهاز مسجّل) — تذكير قبل الموعد بـ 45 دقيقة (أو الساعة 6:00 ص في يوم المهمة إذا كان التاريخ فقط).${assigneeNote}
+          الإشعارات مفعّلة. التذكير قبل الموعد بـ 45 دقيقة.
         </p>
         <div class="portal-actions portal-actions--wrap">
           <button type="button" class="portal-btn-sm" id="pushTestBtn">إرسال إشعار تجريبي</button>
@@ -208,8 +204,7 @@ const PortalPush = (() => {
           <h2>الإشعارات</h2>
         </div>
         <p class="portal-lead portal-lead--compact">
-          فعّل الإشعارات لتذكيرك بالمهام المعيّنة لك: قبل الموعد بـ 45 دقيقة إذا حدّدت وقتاً، أو الساعة 6:00 ص في يوم المهمة إذا كان التاريخ فقط.${assigneeNote}
-          على iPhone: أضف الموقع إلى الشاشة الرئيسية ثم فعّل الإشعارات (iOS 16.4+).
+          تذكير قبل الموعد بـ 45 دقيقة.
         </p>
         <div class="portal-actions portal-actions--wrap">
           <button type="button" class="portal-btn-sm" id="pushEnableBtn">تفعيل الإشعارات</button>
