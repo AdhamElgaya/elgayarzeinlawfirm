@@ -5066,49 +5066,87 @@ html {
     margin-bottom: 0.45rem;
   }
 
-  .portal-nav-toggle {
-    width: 2.75rem;
-    height: 2.75rem;
-  }
-
   .portal-page.portal-drawer-nav .portal-nav-link {
-    min-height: 2.35rem;
-    padding-block: 0.4rem;
-    font-size: 0.92rem;
-  }
-
-  .portal-add-btn {
-    min-height: 2.1rem;
-    padding: 0.28rem 0.7rem;
-    font-size: 0.84rem;
-  }
-
-  .portal-mode-toggle-btn,
-  .portal-link-btn,
-  .portal-btn-sm,
-  .portal-page .btn {
     min-height: 2.15rem;
-    padding: 0.28rem 0.7rem;
-    font-size: 0.84rem;
+    padding-block: 0.35rem;
+    font-size: 0.88rem;
   }
 
-  .portal-quick-btn,
+  .portal-page .portal-add-btn,
+  .portal-page .portal-mode-toggle-btn,
+  .portal-page .portal-link-btn,
+  .portal-page .portal-btn-sm:not(.portal-header-cta),
+  .portal-page .portal-btn-danger,
+  .portal-page .btn {
+    min-height: 1.75rem;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+
+  .portal-user-item {
+    gap: 0.35rem;
+  }
+
+  .portal-user-item__actions {
+    justify-content: flex-end;
+    gap: 0.3rem;
+  }
+
+  .portal-user-item__actions .portal-btn-sm,
+  .portal-user-item__actions .portal-btn-danger {
+    flex: 0 0 auto;
+    min-height: 1.65rem;
+    min-width: 0;
+    padding: 0.12rem 0.7rem;
+    font-size: 0.72rem;
+  }
+
+  .portal-page .portal-nav-toggle,
+  .portal-page .portal-bell__btn,
+  .portal-page .portal-header-cta,
+  .portal-page .portal-quick-btn,
   .portal-page .portal-detail-icon,
   .portal-page .portal-icon-btn,
-  .portal-attachment-view-btn,
-  .portal-attachment-download-link {
-    width: 2.15rem;
-    height: 2.15rem;
-    min-width: 2.15rem;
-    flex-basis: 2.15rem;
+  .portal-page .portal-attachment-view-btn,
+  .portal-page .portal-attachment-download-link {
+    box-sizing: border-box;
+    width: 1.9rem;
+    height: 1.9rem;
+    min-width: 1.9rem;
+    min-height: 1.9rem;
+    flex-basis: 1.9rem;
+  }
+
+  .portal-page .portal-nav-toggle svg,
+  .portal-page .portal-bell__btn svg,
+  .portal-page .portal-quick-btn svg,
+  .portal-page .portal-detail-icon svg,
+  .portal-page .portal-icon-btn svg,
+  .portal-page .portal-attachment-view-btn svg,
+  .portal-page .portal-attachment-download-link svg,
+  .portal-page .portal-add-btn svg {
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+
+  .portal-page .portal-header-cta {
+    padding: 0;
+    font-size: 0;
+    background-size: 0.9rem 0.9rem;
   }
 
   .portal-date-nav {
-    min-height: 2.2rem;
+    min-height: 1.9rem;
   }
 
   .portal-date-nav-btn {
-    width: 2.15rem;
+    width: 1.9rem;
+  }
+
+  .portal-date-nav-btn svg {
+    width: 0.9rem;
+    height: 0.9rem;
   }
 
   .portal-date-nav input[type="date"] {
@@ -5180,11 +5218,6 @@ html {
     font-size: 0.85rem;
   }
 
-  .portal-header-cta {
-    min-height: 2.75rem;
-    padding: 0;
-    font-size: 0;
-  }
 }
 
 .portal-pwa-banner {
