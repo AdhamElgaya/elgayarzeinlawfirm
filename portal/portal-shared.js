@@ -1980,13 +1980,63 @@ const PortalDash = (() => {
     return `ملاحظات القضيه: ${memo}\n===\n${updates}`;
   }
 
-  function formatSessionDate(value) {
-    const text = String(value || "").trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
-    const [year, month, day] = text.split("-").map(Number);
-    const date = new Date(year, month - 1, day);
-    if (Number.isNaN(date.getTime())) return text;
-    return date.toLocaleDateString("ar-EG");
+  const UPDATE_RULE = "ـــــــــــــــــــــــــــــــــــ";
+
+  function splitUpdateParts(text) {
+    const raw = String(text || "").replace(/\r\n/g, "\n").trim();
+    if (!raw) return [];
+    const parts = raw.split(/\n[ \t]*[ـ_]{5,}[ \t]*(?=\n|$)/).map((part) => part.trim());
+    while (parts.length && !parts[0]) parts.shift();
+    while (parts.length && !parts[parts.length - 1]) parts.pop();
+    return parts;
+  }
+
+  function joinUpdateParts(parts) {
+    return parts.join(`\n${UPDATE_RULE}\n`);
+  }
+
+  function updateRows(sessionDate, decision) {
+    const dates = splitUpdateParts(sessionDate);
+    const decisions = splitUpdateParts(decision);
+    const count = Math.max(dates.length, decisions.length);
+    const rows = [];
+    for (let i = 0; i < count; i += 1) {
+      rows.push({
+        date: String(dates[i] || "").replace(/\s*\n\s*/g, " ").trim(),
+        decision: decisions[i] || "",
+      });
+    }
+    return rows;
+  }
+
+  function readCaseUpdateColumns() {
+    const rows = [...document.querySelectorAll("#caseUpdatesBody .portal-updates__row")];
+    const dates = [];
+    const decisions = [];
+    rows.forEach((row) => {
+      const date = row.querySelector(".portal-update-date")?.value ?? "";
+      const decision = row.querySelector(".portal-update-decision")?.value ?? "";
+      if (!String(date).trim() && !String(decision).trim()) return;
+      dates.push(String(date).trim());
+      decisions.push(String(decision).trim());
+    });
+    return {
+      sessionDate: joinUpdateParts(dates),
+      decision: joinUpdateParts(decisions),
+    };
+  }
+
+  function updateRowHtml(row, canEdit) {
+    if (!canEdit) {
+      return `<tr class="portal-updates__row">
+        <td class="portal-updates__date">${row.date ? Portal.escapeHtml(row.date) : "—"}</td>
+        <td class="portal-updates__decision">${row.decision ? Portal.escapeHtml(row.decision) : "—"}</td>
+      </tr>`;
+    }
+    return `<tr class="portal-updates__row">
+      <td class="portal-updates__date"><input type="text" class="portal-update-date" value="${Portal.escapeHtml(row.date || "")}" placeholder="21/8/2023" dir="ltr" autocomplete="off" /></td>
+      <td class="portal-updates__decision"><textarea class="portal-update-decision" rows="1" placeholder="القرار">${Portal.escapeHtml(row.decision || "")}</textarea></td>
+    </tr>`;
   }
 
   function caseRemarksField(c, canEdit) {
@@ -1999,36 +2049,33 @@ const PortalDash = (() => {
 
   function caseNotesFields(c, canEdit) {
     const stored = splitStoredNotes(c?.notes);
-    if (!canEdit) {
-      return `<div class="portal-notes-split">
-        <div>
-          <span class="portal-notes-split__label">تاريخ الجلسه</span>
-          <p class="portal-detail-text">${stored.sessionDate ? Portal.escapeHtml(formatSessionDate(stored.sessionDate)) : "—"}</p>
-        </div>
-        <div>
-          <span class="portal-notes-split__label">القرار</span>
-          <p class="portal-detail-text">${stored.decision ? Portal.escapeHtml(stored.decision) : "لا توجد مستجدات."}</p>
-        </div>
-      </div>`;
-    }
-    return `<div class="portal-notes-split">
-      <label>
-        <span class="portal-notes-split__label">تاريخ الجلسه</span>
-        <textarea id="caseSessionDateInput" class="portal-detail-notes" rows="4" placeholder="أضف تاريخ الجلسه...">${Portal.escapeHtml(stored.sessionDate)}</textarea>
-      </label>
-      <label>
-        <span class="portal-notes-split__label">القرار</span>
-        <textarea id="caseNotesInput" class="portal-detail-notes" rows="4" placeholder="أضف القرار...">${Portal.escapeHtml(stored.decision)}</textarea>
-      </label>
-    </div>`;
+    const rows = updateRows(stored.sessionDate, stored.decision);
+    const body = rows.length
+      ? rows.map((row) => updateRowHtml(row, canEdit)).join("")
+      : canEdit
+        ? ""
+        : `<tr class="portal-updates__row"><td colspan="2" class="portal-detail-empty">لا توجد مستجدات.</td></tr>`;
+    const addBtn = canEdit
+      ? `<button type="button" class="portal-detail-icon" id="addCaseUpdateBtn" title="إضافة" aria-label="إضافة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg></button>`
+      : "";
+    return `<table class="portal-updates">
+      <thead>
+        <tr>
+          <th class="portal-updates__date">تاريخ الجلسه</th>
+          <th class="portal-updates__decision"><div class="portal-updates__decision-head"><span>القرار</span>${addBtn}</div></th>
+        </tr>
+      </thead>
+      <tbody id="caseUpdatesBody">${body}</tbody>
+    </table>`;
   }
 
   function bindCaseNotesAutosave(root) {
     const notes = root.querySelector("#caseNotesInput");
     const sessionDate = root.querySelector("#caseSessionDateInput");
     const remarks = root.querySelector("#caseRemarksInput");
+    const updates = root.querySelector("#caseUpdatesBody");
     const caseId = root.querySelector("[data-case-id]")?.dataset.caseId;
-    if ((!notes && !sessionDate && !remarks) || !caseId) return;
+    if ((!notes && !sessionDate && !remarks && !updates) || !caseId) return;
     const schedule = () => {
       window.clearTimeout(caseNotesTimer);
       caseNotesTimer = window.setTimeout(() => queueCaseSave(caseId), 700);
@@ -2036,6 +2083,11 @@ const PortalDash = (() => {
     notes?.addEventListener("input", schedule);
     sessionDate?.addEventListener("input", schedule);
     remarks?.addEventListener("input", schedule);
+    updates?.addEventListener("input", schedule);
+    root.querySelector("#addCaseUpdateBtn")?.addEventListener("click", () => {
+      updates?.insertAdjacentHTML("beforeend", updateRowHtml({ date: "", decision: "" }, true));
+      updates?.querySelector(".portal-updates__row:last-child .portal-update-date")?.focus();
+    });
   }
 
   function bindCaseInlineAutosave(root) {
@@ -2119,9 +2171,10 @@ const PortalDash = (() => {
     const alertEl = document.getElementById("caseDetailAlert");
     const saveBtn = document.getElementById("saveCaseBtn");
     Portal.hideAlert(alertEl);
+    const updates = document.getElementById("caseUpdatesBody") ? readCaseUpdateColumns() : null;
     const notes = joinStoredNotes(
-      document.getElementById("caseSessionDateInput")?.value || "",
-      document.getElementById("caseNotesInput")?.value || "",
+      updates ? updates.sessionDate : document.getElementById("caseSessionDateInput")?.value || "",
+      updates ? updates.decision : document.getElementById("caseNotesInput")?.value || "",
       document.getElementById("caseRemarksInput")?.value || ""
     );
 

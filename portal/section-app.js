@@ -670,6 +670,58 @@ const SectionPage = (() => {
       }`;
   }
 
+  function splitUpdateParts(text) {
+    const raw = String(text || "").replace(/\r\n/g, "\n").trim();
+    if (!raw) return [];
+    const parts = raw.split(/\n[ \t]*[ـ_]{5,}[ \t]*(?=\n|$)/).map((part) => part.trim());
+    while (parts.length && !parts[0]) parts.shift();
+    while (parts.length && !parts[parts.length - 1]) parts.pop();
+    return parts;
+  }
+
+  function sectionUpdatesHtml(notes) {
+    const text = String(notes || "");
+    const remarksMatch = text.match(/^ملاحظات القضيه: ([\s\S]*?)\n===\n?([\s\S]*)$/);
+    const remarks = remarksMatch ? remarksMatch[1] : "";
+    const rest = remarksMatch ? remarksMatch[2] : text;
+    const match = rest.match(/^تاريخ الجلسه: ([\s\S]*?)\n---\n([\s\S]*)$/);
+    const sessionDate = match ? match[1] : "";
+    const decision = match ? match[2] : rest;
+    const dates = splitUpdateParts(sessionDate);
+    const decisions = splitUpdateParts(decision);
+    const count = Math.max(dates.length, decisions.length);
+    const rows = [];
+    for (let i = 0; i < count; i += 1) {
+      rows.push({
+        date: String(dates[i] || "").replace(/\s*\n\s*/g, " ").trim(),
+        decision: decisions[i] || "",
+      });
+    }
+    const body = rows.length
+      ? rows
+          .map(
+            (row) => `<tr class="portal-updates__row">
+              <td class="portal-updates__date">${row.date ? Portal.escapeHtml(row.date) : "—"}</td>
+              <td class="portal-updates__decision">${row.decision ? Portal.escapeHtml(row.decision) : "—"}</td>
+            </tr>`
+          )
+          .join("")
+      : `<tr class="portal-updates__row"><td colspan="2" class="portal-detail-empty">لا توجد مستجدات.</td></tr>`;
+    return `${
+      remarks
+        ? `<h3 class="portal-detail-subtitle">ملاحظات القضيه</h3><p class="portal-detail-text">${Portal.escapeHtml(remarks)}</p>`
+        : ""
+    }<table class="portal-updates">
+      <thead>
+        <tr>
+          <th class="portal-updates__date">تاريخ الجلسه</th>
+          <th class="portal-updates__decision">القرار</th>
+        </tr>
+      </thead>
+      <tbody>${body}</tbody>
+    </table>`;
+  }
+
   function renderCaseDetail() {
     const item = selectedCase();
     if (!casePanel || !placeholder) return;
@@ -716,23 +768,7 @@ const SectionPage = (() => {
       <div class="portal-detail-row"><span>المسؤول</span><strong>${Portal.escapeHtml(caseResponsibleLabel(item))}</strong></div>
       <div class="portal-detail-row"><span>الحالة</span><strong>${Portal.statusLabel(item.status)}</strong></div>
       <h3 class="portal-detail-subtitle">مستجدات القضيه</h3>
-      ${(() => {
-        const text = String(item.notes || "");
-        const remarksMatch = text.match(/^ملاحظات القضيه: ([\s\S]*?)\n===\n?([\s\S]*)$/);
-        const remarks = remarksMatch ? remarksMatch[1] : "";
-        const rest = remarksMatch ? remarksMatch[2] : text;
-        const match = rest.match(/^تاريخ الجلسه: ([\s\S]*?)\n---\n([\s\S]*)$/);
-        const sessionDate = match ? match[1] : "";
-        const decision = match ? match[2] : rest;
-        return `${
-          remarks
-            ? `<h3 class="portal-detail-subtitle">ملاحظات القضيه</h3><p class="portal-detail-text">${Portal.escapeHtml(remarks)}</p>`
-            : ""
-        }<div class="portal-notes-split">
-          <div><span class="portal-notes-split__label">تاريخ الجلسه</span><p class="portal-detail-text">${sessionDate ? Portal.escapeHtml(sessionDate) : "—"}</p></div>
-          <div><span class="portal-notes-split__label">القرار</span><p class="portal-detail-text">${decision ? Portal.escapeHtml(decision) : "لا توجد مستجدات."}</p></div>
-        </div>`;
-      })()}
+      ${sectionUpdatesHtml(item.notes)}
       <h3 class="portal-detail-subtitle">المرفقات</h3>
       <div class="portal-attachments" id="sectionAttachmentsList">
         ${attachments.length ? attachments.map(savedAttachmentRow).join("") : '<p class="portal-detail-empty">لا توجد مرفقات.</p>'}

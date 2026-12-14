@@ -2477,6 +2477,84 @@ html[data-theme="light"] .portal-case-sheet select.portal-case-inline {
   }
 }
 
+.portal-updates {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 0.4rem;
+  table-layout: fixed;
+}
+
+.portal-updates th {
+  padding: 0 0.35rem 0.15rem 0;
+  color: var(--gold-soft);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-align: start;
+}
+
+.portal-updates td {
+  padding: 0 0.35rem 0 0;
+  vertical-align: top;
+  color: var(--text);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.portal-updates__date {
+  width: 8.25rem;
+}
+
+.portal-updates__decision-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.portal-page .portal-update-date,
+.portal-page .portal-update-decision {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid rgba(200, 146, 46, 0.35);
+  border-radius: 0.65rem;
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.portal-page .portal-update-date {
+  min-height: 2.35rem;
+}
+
+.portal-page .portal-update-decision {
+  min-height: 2.35rem;
+  field-sizing: content;
+  resize: vertical;
+}
+
+html[data-theme="light"] .portal-page .portal-update-date,
+html[data-theme="light"] .portal-page .portal-update-decision {
+  background: #fffdf8;
+  border-color: rgba(110, 78, 22, 0.28);
+  color: #2a2118;
+}
+
+@media (max-width: 760px) {
+  .portal-updates__date {
+    width: 6.5rem;
+  }
+
+  .portal-page .portal-update-date,
+  .portal-page .portal-update-decision {
+    font-size: 0.84rem;
+    padding: 0.32rem 0.45rem;
+  }
+}
+
 .portal-case-sheet .portal-detail-row {
   padding: 0.8rem 0;
 }
