@@ -127,24 +127,58 @@ const PowersPage = (() => {
   }
 
   const addBtn = document.getElementById("addPowerBtn");
-  const addDialog = document.getElementById("addPowerDialog");
-  const addForm = document.getElementById("addPowerForm");
-  const addAlert = document.getElementById("addPowerAlert");
+  const folderInput = document.getElementById("addPowerFolder");
 
-  function syncFilePicker(input) {
-    const wrap = input.closest(".portal-client-file");
-    const nameEl = wrap?.querySelector(".portal-client-file__name");
-    const clearBtn = wrap?.querySelector(".portal-client-file__clear");
-    const file = input.files?.[0];
-    if (nameEl) nameEl.textContent = file?.name || "لم يُختر ملف";
-    wrap?.classList.toggle("has-file", Boolean(file));
-    if (clearBtn) clearBtn.hidden = !file;
+  function clientNameFromPdf(file) {
+    const base = String(file?.name || "")
+      .replace(/\.[^.]+$/, "")
+      .trim();
+    return base.slice(0, 200);
   }
 
-  function resetAddForm() {
-    addForm?.reset();
-    Portal.hideAlert(addAlert);
-    addForm?.querySelectorAll(".portal-client-file__input").forEach((input) => syncFilePicker(input));
+  function isPdf(file) {
+    const name = String(file?.name || "").toLowerCase();
+    const type = String(file?.type || "").toLowerCase();
+    return name.endsWith(".pdf") || type === "application/pdf";
+  }
+
+  async function uploadFolder(fileList) {
+    const files = [...fileList].filter(isPdf);
+    if (!files.length) {
+      Portal.showAlert(alertEl, "المجلد لا يحتوي على ملفات PDF.");
+      return;
+    }
+    if (addBtn) addBtn.disabled = true;
+    const failed = [];
+    try {
+      for (let i = 0; i < files.length; i += 1) {
+        const file = files[i];
+        const name = clientNameFromPdf(file);
+        Portal.showAlert(alertEl, `جاري رفع التوكيلات… ${i + 1} / ${files.length}`, "info");
+        if (!name) {
+          failed.push(file.name || "ملف");
+          continue;
+        }
+        const fd = new FormData();
+        fd.append("client_name", name);
+        fd.append("file", file);
+        try {
+          await Portal.upload("/admin/powers", fd);
+        } catch {
+          failed.push(file.name || name);
+        }
+      }
+      await loadRows();
+      const saved = files.length - failed.length;
+      if (failed.length) {
+        Portal.showAlert(alertEl, `تم رفع ${saved} من ${files.length}. تعذر رفع بعض الملفات.`);
+      } else {
+        Portal.showAlert(alertEl, `تم إضافة ${saved} توكيل.`, "success");
+      }
+    } finally {
+      if (addBtn) addBtn.disabled = false;
+      if (folderInput) folderInput.value = "";
+    }
   }
 
   function powerRow(name, doc, createdAt) {
@@ -200,44 +234,12 @@ const PowersPage = (() => {
     });
     searchEl?.addEventListener("input", () => render());
     addBtn?.addEventListener("click", () => {
-      resetAddForm();
-      addDialog?.showModal();
+      Portal.hideAlert(alertEl);
+      folderInput?.click();
     });
-    document.getElementById("cancelPowerBtn")?.addEventListener("click", () => addDialog?.close());
-    addDialog?.addEventListener("close", () => resetAddForm());
-    addForm?.querySelectorAll(".portal-client-file__input").forEach((input) => {
-      const clearBtn = input.closest(".portal-client-file")?.querySelector(".portal-client-file__clear");
-      input.addEventListener("change", () => syncFilePicker(input));
-      clearBtn?.addEventListener("click", () => {
-        input.value = "";
-        syncFilePicker(input);
-      });
-    });
-    addForm?.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      Portal.hideAlert(addAlert);
-      const fd = new FormData(addForm);
-      const name = String(fd.get("client_name") || "").trim();
-      const file = fd.get("file");
-      if (!name) {
-        Portal.showAlert(addAlert, "اسم الموكل مطلوب.");
-        return;
-      }
-      if (!(file instanceof File) || !file.size) {
-        Portal.showAlert(addAlert, "صورة التوكيل مطلوبة.");
-        return;
-      }
-      const submitBtn = document.getElementById("savePowerBtn");
-      if (submitBtn) submitBtn.disabled = true;
-      try {
-        await Portal.upload("/admin/powers", fd);
-        addDialog?.close();
-        await loadRows();
-      } catch (error) {
-        Portal.showAlert(addAlert, error.message || "تعذر إضافة التوكيل.");
-      } finally {
-        if (submitBtn) submitBtn.disabled = false;
-      }
+    folderInput?.addEventListener("change", () => {
+      if (!folderInput.files?.length) return;
+      uploadFolder(folderInput.files);
     });
     try {
       await loadRows();
