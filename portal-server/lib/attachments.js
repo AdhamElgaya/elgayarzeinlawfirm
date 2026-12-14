@@ -161,6 +161,10 @@ export async function deleteOrphanedFiles(previous = [], next = []) {
   for (const row of libraryRows || []) {
     if (row.filename) keepFilenames.add(row.filename);
   }
+  const powerRows = await db.prepare(`SELECT filename FROM powers`).all();
+  for (const row of powerRows || []) {
+    if (row.filename) keepFilenames.add(row.filename);
+  }
   for (const item of previous) {
     if (item.filename && !keepFilenames.has(item.filename)) {
       await deleteStoredFile(item.filename);
@@ -216,6 +220,25 @@ export async function findAttachmentRecord(attachmentId) {
         size: library.size,
       },
       library: true,
+    };
+  }
+
+  const power = await db
+    .prepare(
+      `SELECT id, client_name, filename, original_name, mime_type, size FROM powers WHERE id = ?`
+    )
+    .get(attachmentId);
+  if (power?.filename) {
+    return {
+      power: true,
+      attachment: {
+        id: power.id,
+        label: power.client_name,
+        filename: power.filename,
+        originalName: power.original_name,
+        mimeType: power.mime_type,
+        size: power.size,
+      },
     };
   }
 

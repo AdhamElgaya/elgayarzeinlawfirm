@@ -20,6 +20,7 @@ const tables = [
   "section_members",
   "subsection_leads",
   "library_attachments",
+  "powers",
 ];
 
 const DEFAULT_SECTIONS = [
@@ -71,6 +72,10 @@ function load() {
   }
   if (!Array.isArray(data.library_attachments)) {
     data.library_attachments = [];
+    save(data);
+  }
+  if (!Array.isArray(data.powers)) {
+    data.powers = [];
     save(data);
   }
   migrateSections(data);
@@ -456,6 +461,44 @@ function runQuery(dbRef, sql, params, mutate) {
 
   if (lower.includes("from library_attachments")) {
     return [...(dbRef.data.library_attachments || [])].sort((a, b) =>
+      String(b.created_at || "").localeCompare(String(a.created_at || ""))
+    );
+  }
+
+  if (lower.startsWith("insert into powers")) {
+    const row = {
+      id: params[0],
+      client_name: params[1],
+      filename: params[2],
+      original_name: params[3] || null,
+      mime_type: params[4] || null,
+      size: params[5] ?? null,
+      created_by: params[6] || null,
+      created_at: params[7] || new Date().toISOString(),
+    };
+    if (mutate) {
+      if (!dbRef.data.powers) dbRef.data.powers = [];
+      dbRef.data.powers.push(row);
+      save(dbRef.data);
+    }
+    return [row];
+  }
+
+  if (lower === "delete from powers") {
+    if (mutate) {
+      dbRef.data.powers = [];
+      save(dbRef.data);
+    }
+    return [];
+  }
+
+  if (lower.includes("from powers where id = ?")) {
+    const row = (dbRef.data.powers || []).find((item) => item.id === params[0]);
+    return row ? [row] : [];
+  }
+
+  if (lower.includes("from powers")) {
+    return [...(dbRef.data.powers || [])].sort((a, b) =>
       String(b.created_at || "").localeCompare(String(a.created_at || ""))
     );
   }

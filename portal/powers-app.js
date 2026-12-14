@@ -126,6 +126,51 @@ const PowersPage = (() => {
     }
   }
 
+  const addBtn = document.getElementById("addPowerBtn");
+  const addDialog = document.getElementById("addPowerDialog");
+  const addForm = document.getElementById("addPowerForm");
+  const addAlert = document.getElementById("addPowerAlert");
+
+  function syncFilePicker(input) {
+    const wrap = input.closest(".portal-client-file");
+    const nameEl = wrap?.querySelector(".portal-client-file__name");
+    const clearBtn = wrap?.querySelector(".portal-client-file__clear");
+    const file = input.files?.[0];
+    if (nameEl) nameEl.textContent = file?.name || "لم يُختر ملف";
+    wrap?.classList.toggle("has-file", Boolean(file));
+    if (clearBtn) clearBtn.hidden = !file;
+  }
+
+  function resetAddForm() {
+    addForm?.reset();
+    Portal.hideAlert(addAlert);
+    addForm?.querySelectorAll(".portal-client-file__input").forEach((input) => syncFilePicker(input));
+  }
+
+  function powerRow(name, doc, createdAt) {
+    if (!doc?.id || !(doc.filename || doc.url)) return null;
+    return {
+      clientName: name || "—",
+      createdAt: createdAt || "",
+      doc,
+    };
+  }
+
+  async function loadRows() {
+    const [clientsData, powersData] = await Promise.all([
+      Portal.request("/admin/clients"),
+      Portal.request("/admin/powers"),
+    ]);
+    const fromClients = (clientsData.clients || [])
+      .map((client) => powerRow(client.name, client.poa_document, client.created_at))
+      .filter(Boolean);
+    const fromPowers = (powersData.powers || [])
+      .map((power) => powerRow(power.client_name, power.document, power.created_at))
+      .filter(Boolean);
+    rows = [...fromClients, ...fromPowers].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    render();
+  }
+
   async function boot() {
     const user = await Portal.requireAuth();
     if (!user) return;
@@ -135,6 +180,7 @@ const PowersPage = (() => {
       return;
     }
     PortalNav.init(user);
+    if (addBtn) addBtn.hidden = user.role !== "admin";
     document.getElementById("closeAttachmentPreviewBtn")?.addEventListener("click", () => previewDialog?.close());
     previewDialog?.addEventListener("close", () => {
       revokePreview();
@@ -153,16 +199,48 @@ const PowersPage = (() => {
       );
     });
     searchEl?.addEventListener("input", () => render());
+    addBtn?.addEventListener("click", () => {
+      resetAddForm();
+      addDialog?.showModal();
+    });
+    document.getElementById("cancelPowerBtn")?.addEventListener("click", () => addDialog?.close());
+    addDialog?.addEventListener("close", () => resetAddForm());
+    addForm?.querySelectorAll(".portal-client-file__input").forEach((input) => {
+      const clearBtn = input.closest(".portal-client-file")?.querySelector(".portal-client-file__clear");
+      input.addEventListener("change", () => syncFilePicker(input));
+      clearBtn?.addEventListener("click", () => {
+        input.value = "";
+        syncFilePicker(input);
+      });
+    });
+    addForm?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      Portal.hideAlert(addAlert);
+      const fd = new FormData(addForm);
+      const name = String(fd.get("client_name") || "").trim();
+      const file = fd.get("file");
+      if (!name) {
+        Portal.showAlert(addAlert, "اسم الموكل مطلوب.");
+        return;
+      }
+      if (!(file instanceof File) || !file.size) {
+        Portal.showAlert(addAlert, "صورة التوكيل مطلوبة.");
+        return;
+      }
+      const submitBtn = document.getElementById("savePowerBtn");
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        await Portal.upload("/admin/powers", fd);
+        addDialog?.close();
+        await loadRows();
+      } catch (error) {
+        Portal.showAlert(addAlert, error.message || "تعذر إضافة التوكيل.");
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
     try {
-      const data = await Portal.request("/admin/clients");
-      rows = (data.clients || [])
-        .filter((client) => client.poa_document?.id && (client.poa_document.filename || client.poa_document.url))
-        .map((client) => ({
-          clientId: client.id,
-          clientName: client.name || "—",
-          doc: client.poa_document,
-        }));
-      render();
+      await loadRows();
     } catch (error) {
       Portal.showAlert(alertEl, error.message || "تعذر تحميل التوكيلات.");
     }

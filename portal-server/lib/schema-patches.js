@@ -217,6 +217,19 @@ export async function applySchemaPatches() {
       name: "user_notifications.index",
       sql: `CREATE INDEX IF NOT EXISTS idx_user_notifications_user ON user_notifications(user_id, created_at)`,
     },
+    {
+      name: "powers",
+      sql: `CREATE TABLE IF NOT EXISTS powers (
+  id TEXT PRIMARY KEY,
+  client_name TEXT NOT NULL,
+  filename TEXT NOT NULL,
+  original_name TEXT,
+  mime_type TEXT,
+  size INTEGER,
+  created_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+)`,
+    },
   ];
 
   for (const patch of patches) {

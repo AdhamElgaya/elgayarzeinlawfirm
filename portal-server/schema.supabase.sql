@@ -146,6 +146,17 @@ CREATE TABLE IF NOT EXISTS user_notifications (
 
 CREATE INDEX IF NOT EXISTS idx_user_notifications_user ON user_notifications(user_id, created_at);
 
+CREATE TABLE IF NOT EXISTS powers (
+  id TEXT PRIMARY KEY,
+  client_name TEXT NOT NULL,
+  filename TEXT NOT NULL,
+  original_name TEXT,
+  mime_type TEXT,
+  size INTEGER,
+  created_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS library_attachments (
   id TEXT PRIMARY KEY,
   label TEXT NOT NULL,

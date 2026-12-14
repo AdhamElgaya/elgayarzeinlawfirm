@@ -139,7 +139,7 @@ export async function getAttachmentIfAccessible(user, attachmentId) {
     return null;
   }
 
-  if (record.client) {
+  if (record.client || record.power) {
     if (isOfficeStaff(user)) return { attachment };
     return null;
   }
@@ -270,6 +270,10 @@ export async function resetPortalData(adminUserId) {
       filenames.add(filename);
     }
   }
+  const powers = await db.prepare(`SELECT filename FROM powers`).all();
+  for (const row of powers || []) {
+    if (row?.filename) filenames.add(row.filename);
+  }
   for (const filename of filenames) {
     await deleteStoredFile(filename);
   }
@@ -278,6 +282,7 @@ export async function resetPortalData(adminUserId) {
   await db.prepare(`DELETE FROM cases`).run();
   await db.prepare(`DELETE FROM clients`).run();
   await db.prepare(`DELETE FROM library_attachments`).run();
+  await db.prepare(`DELETE FROM powers`).run();
   await db.prepare(`DELETE FROM section_members`).run();
   await db.prepare(`DELETE FROM subsection_leads`).run();
   await db.prepare(`DELETE FROM audit_logs`).run();

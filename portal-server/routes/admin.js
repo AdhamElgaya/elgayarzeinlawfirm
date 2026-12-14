@@ -67,6 +67,23 @@ function firstUploadedFile(files, field) {
   return Array.isArray(list) && list[0] ? list[0] : null;
 }
 
+function publicPower(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    client_name: row.client_name,
+    created_at: row.created_at,
+    document: {
+      id: row.id,
+      label: row.client_name,
+      filename: row.filename,
+      originalName: row.original_name,
+      mimeType: row.mime_type,
+      size: row.size,
+    },
+  };
+}
+
 async function saveClientDocument(file, label) {
   if (!file) return null;
   assertClientDocumentUpload(file.originalname, file.mimetype, peekUploadBytes(file));
@@ -945,5 +962,106 @@ router.delete("/tasks/:id", requireCanDelete, async (req, res) => {
 
   res.json({ message: "تم حذف المهمة." });
 });
+
+router.get("/powers", requireAdminOrAssistant, async (req, res) => {
+  const powers = (
+    await db
+      .prepare(
+        `SELECT id, client_name, filename, original_name, mime_type, size, created_by, created_at FROM powers ORDER BY created_at DESC`
+      )
+      .all()
+  ).map((row) => publicPower(row));
+  res.json({ powers });
+});
+
+router.post(
+  "/powers",
+  requireAdmin,
+  (req, res, next) => {
+    clientUpload.fields([{ name: "file", maxCount: 1 }])(req, res, (err) => {
+      if (err) {
+        return res.status(err.statusCode || 400).json({ error: err.message || "تعذر رفع الملف." });
+      }
+      next();
+    });
+  },
+  async (req, res) => {
+    const storedKeys = [];
+    const tempFiles = [];
+    const cleanup = async () => {
+      for (const key of storedKeys) {
+        await deleteStoredFile(key);
+      }
+      for (const file of tempFiles) await discardUploadTemp(file);
+    };
+
+    const clientName = String(req.body?.client_name || "").trim();
+    const file = firstUploadedFile(req.files, "file");
+    tempFiles.push(file);
+    if (storageMode !== "r2" && file?.filename) storedKeys.push(file.filename);
+
+    if (!clientName) {
+      await cleanup();
+      return res.status(400).json({ error: "اسم الموكل مطلوب." });
+    }
+    if (clientName.length > 200) {
+      await cleanup();
+      return res.status(400).json({ error: "اسم الموكل طويل جداً." });
+    }
+    if (!file) {
+      await cleanup();
+      return res.status(400).json({ error: "صورة التوكيل مطلوبة." });
+    }
+
+    try {
+      const document = await saveClientDocument(file, clientName);
+      if (storageMode === "r2" && document?.filename) storedKeys.push(document.filename);
+      const id = uuid();
+      const createdAt = new Date().toISOString();
+      await db
+        .prepare(
+          `INSERT INTO powers (id, client_name, filename, original_name, mime_type, size, created_by, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(
+          id,
+          clientName,
+          document.filename,
+          document.originalName || null,
+          document.mimeType || null,
+          document.size ?? null,
+          req.user.id,
+          createdAt
+        );
+
+      await writeAudit({
+        userId: req.user.id,
+        action: "power_created",
+        entityType: "power",
+        entityId: id,
+        metadata: { client_name: clientName },
+        ip: req.ip,
+      });
+
+      res.status(201).json({
+        power: publicPower({
+          id,
+          client_name: clientName,
+          filename: document.filename,
+          original_name: document.originalName || null,
+          mime_type: document.mimeType || null,
+          size: document.size ?? null,
+          created_by: req.user.id,
+          created_at: createdAt,
+        }),
+        message: "تم إضافة التوكيل.",
+      });
+    } catch (error) {
+      await cleanup();
+      const status = error.statusCode || 500;
+      res.status(status).json({ error: error.message || "تعذر إضافة التوكيل." });
+    }
+  }
+);
 
 export default router;

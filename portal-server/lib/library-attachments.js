@@ -360,6 +360,8 @@ async function filenameStillUsed(filename) {
       if (raw?.filename === filename) return true;
     }
   }
+  const powers = await db.prepare(`SELECT filename FROM powers`).all();
+  if ((powers || []).some((row) => row?.filename === filename)) return true;
   return false;
 }
 
