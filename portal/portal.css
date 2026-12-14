@@ -3187,6 +3187,10 @@ html[data-theme="light"] .portal-page .portal-update-decision {
   z-index: 6;
 }
 
+.portal-add-files {
+  position: relative;
+}
+
 .portal-file-menu {
   position: absolute;
   z-index: 8;

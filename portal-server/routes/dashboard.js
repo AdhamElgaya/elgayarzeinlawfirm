@@ -25,7 +25,7 @@ import {
 import { createDirectUpload, directUploadOrigin, takeDirectUpload, writeUploadBody } from "../lib/direct-upload.js";
 import fs from "fs";
 import { discardUploadTemp, openFile, persistUploadedFile, signedPutUrl, fileExists, peekStoredBytes } from "../lib/storage.js";
-import { assertAllowedUpload, peekUploadBytes } from "../lib/upload-policy.js";
+import { assertNotZipUpload } from "../lib/upload-policy.js";
 import { CLIENT_SELECT_COLUMNS, publicClient } from "../lib/client-docs.js";
 import {
   archiveCase,
@@ -89,7 +89,7 @@ const upload = multer({
   }),
   fileFilter: (_req, file, cb) => {
     try {
-      assertAllowedUpload(file.originalname, file.mimetype);
+      assertNotZipUpload(file.originalname, file.mimetype);
       cb(null, true);
     } catch (error) {
       cb(error);
@@ -114,7 +114,7 @@ router.put("/uploads/:token", async (req, res) => {
       size,
       originalname: pendingUpload.originalName,
     };
-    assertAllowedUpload(pendingUpload.originalName, pendingUpload.mimeType, peekUploadBytes(file));
+    assertNotZipUpload(pendingUpload.originalName, pendingUpload.mimeType);
     if (storageMode === "r2") await persistUploadedFile(pendingUpload.key, file);
     res.json({ ok: true, size });
   } catch (error) {
@@ -606,7 +606,7 @@ router.post(
       return res.status(400).json({ error: "بيانات المرفق غير مكتملة." });
     }
     try {
-      assertAllowedUpload(originalName, mimeType);
+      assertNotZipUpload(originalName, mimeType);
     } catch (error) {
       return res.status(error.statusCode || 400).json({ error: error.message });
     }
@@ -670,7 +670,7 @@ router.post("/cases/:caseId/attachments/finalize", async (req, res) => {
   }
 
   try {
-    assertAllowedUpload(originalName, mimeType);
+    assertNotZipUpload(originalName, mimeType);
   } catch (error) {
     return res.status(error.statusCode || 400).json({ error: error.message });
   }
@@ -682,11 +682,6 @@ router.post("/cases/:caseId/attachments/finalize", async (req, res) => {
   const storedBytes = await peekStoredBytes(key);
   if (!storedBytes?.length) {
     return res.status(400).json({ error: "تعذر التحقق من الملف المرفوع." });
-  }
-  try {
-    assertAllowedUpload(originalName, mimeType, storedBytes);
-  } catch (error) {
-    return res.status(error.statusCode || 400).json({ error: error.message });
   }
 
   const attachment = normalizeAttachment({
@@ -752,7 +747,7 @@ router.post(
     }
 
     try {
-      assertAllowedUpload(req.file.originalname, req.file.mimetype, peekUploadBytes(req.file));
+      assertNotZipUpload(req.file.originalname, req.file.mimetype);
     } catch (error) {
       await cleanup();
       return res.status(error.statusCode || 400).json({ error: error.message });

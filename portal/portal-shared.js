@@ -1274,6 +1274,7 @@ const PortalDash = (() => {
   }
 
   function closeFileMenus() {
+    document.getElementById("addAttachmentBtn")?.setAttribute("aria-expanded", "false");
     document.querySelectorAll(".portal-file-menu").forEach((menu) => {
       menu.hidden = true;
       const btn = menu.parentElement?.querySelector(".portal-file-menu-btn");
@@ -1514,7 +1515,13 @@ const PortalDash = (() => {
               </button>
               ${
                 canEdit && canManageLibrary
-                  ? `<button type="button" class="portal-detail-icon" id="addAttachmentBtn" title="إضافة مجلد" aria-label="إضافة مجلد"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg></button>`
+                  ? `<div class="portal-add-files">
+                      <button type="button" class="portal-detail-icon" id="addAttachmentBtn" title="إضافة" aria-label="إضافة" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg></button>
+                      <div class="portal-file-menu" id="addAttachmentMenu" role="menu" hidden>
+                        <button type="button" class="portal-file-menu__item" id="addAttachmentFilesBtn" role="menuitem">ملفات</button>
+                        <button type="button" class="portal-file-menu__item" id="addAttachmentFolderBtn" role="menuitem">مجلد</button>
+                      </div>
+                    </div>`
                   : ""
               }
             </div>
@@ -3288,8 +3295,6 @@ const PortalDash = (() => {
       if (event.key === "Escape") closeFileMenus();
     });
 
-    const FOLDER_FILE_EXT = new Set(["pdf", "doc", "docx", "png", "jpg", "jpeg", "gif", "webp"]);
-
     function folderUploadKind(file) {
       const name = String(file?.name || file?.webkitRelativePath || "").toLowerCase();
       if (
@@ -3300,32 +3305,30 @@ const PortalDash = (() => {
       ) {
         return "zip";
       }
-      const ext = name.split(".").pop();
-      return FOLDER_FILE_EXT.has(ext) ? "ok" : "skip";
+      return "ok";
     }
 
-    async function uploadCaseFolder(fileList) {
+    async function uploadCaseFolder(fileList, { requireFolder = true } = {}) {
       const files = [...fileList];
       if (!files.length) return;
-      const folderName = String(files[0].webkitRelativePath || "")
-        .split(/[/\\]/)[0]
-        .trim();
-      if (!folderName) {
+      const folderName = requireFolder
+        ? String(files[0].webkitRelativePath || "")
+            .split(/[/\\]/)[0]
+            .trim()
+        : "";
+      if (requireFolder && !folderName) {
         Portal.showToast("اختر مجلداً.", "error");
         return;
       }
       const accepted = [];
       let zips = 0;
-      let skipped = 0;
       for (const file of files) {
-        const kind = folderUploadKind(file);
-        if (kind === "zip") zips += 1;
-        else if (kind === "ok") accepted.push(file);
-        else skipped += 1;
+        if (folderUploadKind(file) === "zip") zips += 1;
+        else accepted.push(file);
       }
       if (!accepted.length) {
         Portal.showToast(
-          zips ? Portal.ZIP_REJECT_MESSAGE || "لا يمكن رفع ملفات ZIP." : "المجلد لا يحتوي على PDF أو Word أو صور.",
+          zips ? Portal.ZIP_REJECT_MESSAGE || "لا يمكن رفع ملفات ZIP." : "لم يتم اختيار ملفات.",
           "error"
         );
         return;
@@ -3359,6 +3362,19 @@ const PortalDash = (() => {
       const list = document.getElementById("caseAttachmentsList");
       if (!list) return;
       list.querySelector(".portal-detail-empty")?.remove();
+      if (!folderName) {
+        list.insertAdjacentHTML(
+          "beforeend",
+          uploaded.map((item) => savedAttachmentRow(item, isAdminOnly, isAdminOnly)).join("")
+        );
+        refreshCaseAttachmentCount();
+        const saved = await saveCaseDetail(caseId, { quiet: true, skipAttachmentRender: true });
+        if (!saved) return;
+        const notes = [];
+        if (zips) notes.push("تم تجاهل ملفات ZIP");
+        Portal.showToast(notes.length ? `تم رفع الملفات. ${notes.join(". ")}.` : "تم رفع الملفات.", "success");
+        return;
+      }
       let block = [...list.querySelectorAll(".portal-attachment-folder")].find((el) => el.dataset.folder === folderName);
       if (!block) {
         const holder = document.createElement("div");
@@ -3383,19 +3399,21 @@ const PortalDash = (() => {
       if (!saved) return;
       const notes = [];
       if (zips) notes.push("تم تجاهل ملفات ZIP");
-      if (skipped) notes.push("تم تجاهل الملفات غير المسموحة");
       Portal.showToast(notes.length ? `تم رفع المجلد. ${notes.join(". ")}.` : "تم رفع المجلد.", "success");
     }
 
-    const folderInput = document.getElementById("caseFolderInput");
-    if (folderInput && !folderInput.dataset.bound) {
-      folderInput.dataset.bound = "1";
-      folderInput.addEventListener("change", () => {
-        const picked = [...(folderInput.files || [])];
-        folderInput.value = "";
-        if (picked.length) uploadCaseFolder(picked);
+    function bindCaseFileInput(input, requireFolder) {
+      if (!input || input.dataset.bound) return;
+      input.dataset.bound = "1";
+      input.addEventListener("change", () => {
+        const picked = [...(input.files || [])];
+        input.value = "";
+        if (picked.length) uploadCaseFolder(picked, { requireFolder });
       });
     }
+
+    bindCaseFileInput(document.getElementById("caseFolderInput"), true);
+    bindCaseFileInput(document.getElementById("caseFilesInput"), false);
 
     document.body.addEventListener("click", async (event) => {
       const fileMenuBtn = event.target.closest(".portal-file-menu-btn");
@@ -3460,9 +3478,29 @@ const PortalDash = (() => {
         return;
       }
 
-      if (event.target.closest("#addAttachmentBtn")) {
+      if (event.target.closest("#addAttachmentFilesBtn")) {
+        event.preventDefault();
+        openCaseFilesPanel();
+        document.getElementById("caseFilesInput")?.click();
+        return;
+      }
+
+      if (event.target.closest("#addAttachmentFolderBtn")) {
+        event.preventDefault();
         openCaseFilesPanel();
         document.getElementById("caseFolderInput")?.click();
+        return;
+      }
+
+      if (event.target.closest("#addAttachmentBtn")) {
+        event.preventDefault();
+        const menu = document.getElementById("addAttachmentMenu");
+        const willOpen = Boolean(menu?.hidden);
+        closeFileMenus();
+        if (menu && willOpen) {
+          menu.hidden = false;
+          document.getElementById("addAttachmentBtn")?.setAttribute("aria-expanded", "true");
+        }
         return;
       }
 

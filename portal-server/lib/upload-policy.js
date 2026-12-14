@@ -96,6 +96,14 @@ export function isZipUpload(originalName, mimeType, bytes) {
   return isZipBytes(bytes);
 }
 
+export function assertNotZipUpload(originalName, mimeType) {
+  if (isZipName(originalName) || isZipMime(mimeType)) {
+    const error = new Error(ZIP_REJECT_MESSAGE);
+    error.statusCode = 400;
+    throw error;
+  }
+}
+
 export function assertAllowedUpload(originalName, mimeType, bytes) {
   const ext = path.extname(String(originalName || "")).toLowerCase();
   const mime = String(mimeType || "")
