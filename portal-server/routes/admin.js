@@ -30,6 +30,7 @@ import {
   getManagedSection,
   getSection,
   getUserMembership,
+  isAdminOnly,
   isOfficeStaff,
   moveLawyerToSection,
   subsectionName,
@@ -690,14 +691,14 @@ router.post("/cases", requireAdminOrAssistant, async (req, res) => {
   const opponentName = String(req.body?.opponent_name || "").trim();
   const caseNumber = String(req.body?.case_number || "").trim();
   const title = composeCaseTitle(caseNumber, opponentName, req.body?.title);
-  const clientId = String(req.body?.client_id || "");
+  const rawClientId = String(req.body?.client_id || "").trim();
   const notes = String(req.body?.notes || "").trim();
   const rawSectionId = String(req.body?.section_id || "").trim();
   const toInbox = !rawSectionId || rawSectionId === "inbox";
   const sectionId = toInbox ? null : rawSectionId;
   const subsectionId = null;
 
-  if (!clientId) {
+  if (!rawClientId && !isAdminOnly(req.user)) {
     return res.status(400).json({ error: "اسم الموكل مطلوب." });
   }
   if (!opponentName || !caseNumber) {
@@ -708,12 +709,13 @@ router.post("/cases", requireAdminOrAssistant, async (req, res) => {
     return res.status(400).json({ error: "يجب اختيار قسماً صالحاً." });
   }
 
-  const client = await db
-    .prepare(`SELECT id, name FROM clients WHERE id = ? AND deleted_at IS NULL`)
-    .get(clientId);
-  if (!client) {
+  const client = rawClientId
+    ? await db.prepare(`SELECT id, name FROM clients WHERE id = ? AND deleted_at IS NULL`).get(rawClientId)
+    : null;
+  if (rawClientId && !client) {
     return res.status(400).json({ error: "الموكل غير موجود." });
   }
+  const clientId = client?.id || null;
 
   let section = null;
   let assignedTo = null;
@@ -757,7 +759,7 @@ router.post("/cases", requireAdminOrAssistant, async (req, res) => {
       id: caseId,
       title,
       client_id: clientId,
-      client_name: client.name,
+      client_name: client?.name || null,
       opponent_name: opponentName,
       case_number: caseNumber,
       notes,

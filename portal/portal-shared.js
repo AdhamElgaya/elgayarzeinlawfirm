@@ -486,24 +486,35 @@ const PortalDash = (() => {
     );
   }
 
-  function fillClientSelectOptions(select, selectedId = null) {
+  function fillClientSelectOptions(select, selectedId = null, allowEmpty = false) {
     if (!select) return;
+    const emptyOption = allowEmpty
+      ? `<option value=""${!selectedId ? " selected" : ""}>بدون موكل</option>`
+      : "";
     if (!clients.length) {
+      if (allowEmpty) {
+        select.disabled = false;
+        select.innerHTML = emptyOption;
+        return;
+      }
       select.innerHTML = '<option value="">لا يوجد موكلون — أضف موكلاً أولاً</option>';
       select.disabled = true;
       return;
     }
     select.disabled = false;
-    select.innerHTML = clients
-      .map((c) => {
-        const selected = selectedId === c.id ? " selected" : "";
-        return `<option value="${c.id}"${selected}>${Portal.escapeHtml(c.name)}</option>`;
-      })
-      .join("");
+    select.innerHTML =
+      emptyOption +
+      clients
+        .map((c) => {
+          const selected = selectedId === c.id ? " selected" : "";
+          return `<option value="${c.id}"${selected}>${Portal.escapeHtml(c.name)}</option>`;
+        })
+        .join("");
   }
 
   function fillClientSelect() {
-    fillClientSelectOptions(caseClientSelect);
+    fillClientSelectOptions(caseClientSelect, "", isAdminOnly);
+    if (caseClientSelect) caseClientSelect.required = !isAdminOnly;
   }
 
   function knownSections() {
@@ -1361,14 +1372,16 @@ const PortalDash = (() => {
     if (selectedId && !rows.some((item) => item.id === selectedId)) {
       rows.unshift({ id: selectedId, name: c.client?.name || "الموكل" });
     }
+    const blank = !selectedId ? `<option value="" selected>بدون موكل</option>` : "";
     const options = rows.length
-      ? rows
+      ? blank +
+        rows
           .map(
             (item) =>
               `<option value="${Portal.escapeHtml(item.id)}"${item.id === selectedId ? " selected" : ""}>${Portal.escapeHtml(item.name)}</option>`
           )
           .join("")
-      : `<option value="${Portal.escapeHtml(selectedId)}">${Portal.escapeHtml(c.client?.name || "—")}</option>`;
+      : `${blank}<option value="${Portal.escapeHtml(selectedId)}">${Portal.escapeHtml(c.client?.name || "—")}</option>`;
     return `<select id="caseClientInput" class="portal-case-inline" aria-label="اسم الموكل">${options}</select>`;
   }
 
@@ -1571,7 +1584,7 @@ const PortalDash = (() => {
       if (titleInput) titleInput.value = c.title || "";
       if (opponentInput) opponentInput.value = c.opponent_name || "";
       if (numberInput) numberInput.value = c.case_number || "";
-      fillClientSelectOptions(document.getElementById("editCaseClientSelect"), c.client?.id);
+      fillClientSelectOptions(document.getElementById("editCaseClientSelect"), c.client?.id, isAdminOnly && !c.client?.id);
       const sectionField = document.getElementById("editCaseSectionField");
       const lawyerField = document.getElementById("editCaseLawyerField");
       const clientSelect = document.getElementById("editCaseClientSelect");
@@ -1631,7 +1644,10 @@ const PortalDash = (() => {
           numberInput.required = true;
           numberInput.disabled = false;
         }
-        if (clientSelect) clientSelect.disabled = false;
+        if (clientSelect) {
+          clientSelect.disabled = false;
+          clientSelect.required = !(isAdminOnly && !c.client?.id);
+        }
         if (statusEl) statusEl.disabled = false;
       }
       if (statusEl) statusEl.value = c.status === "finished" ? "finished" : "active";
@@ -2145,7 +2161,10 @@ const PortalDash = (() => {
       root.dataset.caseNumber = extra.case_number;
       document.title = `مكتب الجيار و زين | ${extra.case_number}`;
     }
-    if (extra.client_id !== undefined) root.dataset.clientId = extra.client_id;
+    if (extra.client_id !== undefined) {
+      root.dataset.clientId = extra.client_id;
+      root.querySelector("#caseClientInput option[value='']")?.remove();
+    }
     if (extra.section_id !== undefined) root.dataset.sectionId = extra.section_id;
     if (extra.status !== undefined) root.dataset.status = extra.status;
     if (extra.assigned_to !== undefined) root.dataset.assignedTo = extra.assigned_to;
@@ -2714,7 +2733,7 @@ const PortalDash = (() => {
       event.preventDefault();
       Portal.hideAlert(addCaseAlert);
       const fd = new FormData(addCaseForm);
-      if (!fd.get("client_id")) {
+      if (!isAdminOnly && !fd.get("client_id")) {
         Portal.showAlert(addCaseAlert, "أضف موكلاً أولاً.");
         return;
       }
@@ -3084,7 +3103,7 @@ const PortalDash = (() => {
         if (!autosave) Portal.showAlert(alertEl, "اسم الخصم ورقم القضية مطلوبان.");
         return;
       }
-      if (!assignSectionOnly && isAdminUser && !clientId) {
+      if (!assignSectionOnly && isAdminUser && !isAdminOnly && !clientId) {
         Portal.showAlert(alertEl, "يجب اختيار موكل.");
         return;
       }
@@ -3103,7 +3122,13 @@ const PortalDash = (() => {
               ...(assignLawyer ? { assigned_to: assignedTo } : {}),
               ...(subsectionsForSection(caseSectionId).length ? { subsection_id: subsectionId } : {}),
             }
-          : { opponent_name: opponentName, case_number: caseNumber, client_id: clientId, section_id: sectionId, status };
+          : {
+              opponent_name: opponentName,
+              case_number: caseNumber,
+              ...(clientId ? { client_id: clientId } : {}),
+              section_id: sectionId,
+              status,
+            };
 
       window.clearTimeout(caseNotesTimer);
       const notesCaseId = document.getElementById("caseNotesInput")
