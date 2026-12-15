@@ -774,7 +774,7 @@ const SectionPage = (() => {
         ${attachments.length ? attachments.map(savedAttachmentRow).join("") : '<p class="portal-detail-empty">لا توجد مرفقات.</p>'}
       </div>
       ${
-        canUpload
+        canUpload || item.assigned_to === user?.id || item.lawyer_id === user?.id
           ? `<form class="portal-section-upload" id="sectionUploadForm">
               <label><span>اسم المرفق</span><input type="text" name="label" required /></label>
               <label><span>الملف</span><input type="file" name="file" required accept="${Portal.escapeHtml(Portal.UPLOAD_ACCEPT || ".pdf,.png,.jpg,.jpeg,.gif,.webp,.doc,.docx,.xls,.xlsx,.txt")}" /></label>

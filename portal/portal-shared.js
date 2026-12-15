@@ -1484,8 +1484,8 @@ const PortalDash = (() => {
       const data = await Portal.request(`/dashboard/cases/${caseId}`);
       const c = data.case;
       const canEdit = isAdminUser || isSectionManager || c.assigned_to === dashboardUser?.id;
+      const canAddAttachments = canEdit || c.lawyer?.id === dashboardUser?.id;
       const canDeleteAttachments = isAdminOnly;
-      const canManageLibrary = isAdminUser || isSectionManager;
       const canEditCaseInfo = (isAdminOnly || isSectionManager) && c.status !== "archived";
       const canArchiveCase = isAdminUser && c.status !== "archived";
       const attachments = c.attachments || [];
@@ -1527,7 +1527,7 @@ const PortalDash = (() => {
                 <span id="caseAttachmentCount" dir="ltr">${savedAttachments.length}</span>
               </button>
               ${
-                canEdit && canManageLibrary
+                canAddAttachments
                   ? `<div class="portal-add-files">
                       <button type="button" class="portal-detail-icon" id="addAttachmentBtn" title="إضافة" aria-label="إضافة" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg></button>
                       <div class="portal-file-menu" id="addAttachmentMenu" role="menu" hidden>
@@ -2214,9 +2214,14 @@ const PortalDash = (() => {
       const detailRoot = document.querySelector(`[data-case-id="${CSS.escape(caseId)}"]`);
       const inline = caseInlineChanges(detailRoot);
       const attachments = await collectCaseAttachments(caseId);
+      const canWriteNotes = Boolean(
+        document.getElementById("caseRemarksInput") ||
+          document.querySelector("#caseUpdatesBody .portal-update-date") ||
+          document.getElementById("caseNotesInput")
+      );
       const result = await Portal.request(`/dashboard/cases/${caseId}`, {
         method: "PATCH",
-        body: JSON.stringify({ notes, attachments, ...inline }),
+        body: JSON.stringify({ ...(canWriteNotes ? { notes } : {}), attachments, ...inline }),
       });
       rememberCaseInline(detailRoot, inline, result.case);
       if (!skipAttachmentRender) {

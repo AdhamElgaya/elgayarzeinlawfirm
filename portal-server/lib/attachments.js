@@ -1,6 +1,6 @@
 import path from "path";
 import db from "../db.js";
-import { isOfficeStaff, isSectionManager, getManagedSection } from "./sections.js";
+import { isOfficeStaff, isSectionManager, getManagedSection, getSubsectionLead } from "./sections.js";
 import { deleteFile as deleteStorageFile } from "./storage.js";
 
 export { ensureUploadDir, objectKey as storedFilename, getLocalFilePath as getFilePath, UPLOAD_DIR } from "./storage.js";
@@ -273,7 +273,11 @@ export async function canEditCase(user, caseRow) {
   if (caseRow.assigned_to === user.id) return true;
   if (isSectionManager(user)) {
     const managed = await getManagedSection(user.id);
-    return Boolean(managed && caseRow.section_id === managed.id);
+    if (managed && caseRow.section_id === managed.id) return true;
+  }
+  if (caseRow.subsection_id) {
+    const leadId = await getSubsectionLead(caseRow.section_id, caseRow.subsection_id);
+    if (leadId && leadId === user.id) return true;
   }
   return false;
 }
